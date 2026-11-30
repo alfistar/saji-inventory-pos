@@ -1,0 +1,166 @@
+/* ==========================================================================
+   SAJI Eyala Custom Theme (saji-theme.css)
+   ========================================================================== */
+
+:root {
+  --saji-primary: #F97316;
+  --saji-primary-hover: #EA580C;
+  --saji-primary-soft: #FFEDD5;
+  --saji-secondary: #FBBF24;
+  --saji-secondary-soft: #FEF3C7;
+  --saji-accent: #1D4ED8;
+  --saji-bg: #FFFDF9;
+  --saji-surface: #FFFFFF;
+  --saji-text: #1E293B;
+  --saji-text-muted: #64748B;
+  --saji-border: #E2E8F0;
+}
+
+body {
+  background: radial-gradient(circle at top, #FEF3C7 0%, var(--saji-bg) 45%, #FFFDF9 100%);
+  color: var(--saji-text);
+}
+
+/* Logo & Brand Heading */
+/* .logo span {
+  color: var(--saji-text);
+} */
+
+/* Logo Login */
+.logo-login img {
+    width: 120px;
+    height: auto;
+    object-fit: contain;
+}
+
+.card-title {
+  color: var(--saji-text);
+  font-weight: 700;
+}
+
+/* Card Login */
+.register .card {
+  border: 1px solid #FDE68A;
+  border-radius: 16px;
+  background-color: var(--saji-surface);
+  box-shadow: 0 12px 32px rgba(249, 115, 22, 0.08);
+}
+
+/* Input & Input Group */
+.input-group-text {
+  background-color: var(--saji-secondary-soft);
+  border-color: var(--saji-border);
+  color: var(--saji-primary-hover);
+  border-top-left-radius: 8px;
+  border-bottom-left-radius: 8px;
+}
+
+/* Input grup dengan addon di sisi kanan (seperti tombol mata password) */
+.input-group > .form-control:not(:last-child) {
+  border-top-left-radius: 8px;
+  border-bottom-left-radius: 8px;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.input-group > .input-group-text:last-child {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  border-top-right-radius: 8px;
+  border-bottom-right-radius: 8px;
+  cursor: pointer;
+}
+
+/* Wrapper agar tombol mata masuk ke dalam area input password */
+.password-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+}
+
+.password-wrapper .form-control {
+  padding-right: 2.5rem; /* Cegah teks menabrak ikon mata di kanan */
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  border-top-right-radius: 8px;
+  border-bottom-right-radius: 8px;
+}
+
+/* Tombol mata polos di dalam kanan input */
+.password-toggle-btn {
+  position: absolute;
+  right: 0.55rem;
+  top: 50%;
+  transform: translateY(-50%);
+  border: none;
+  background: transparent;
+  color: var(--saji-text-muted);
+  padding: 0.2rem 0.35rem;
+  line-height: 1;
+  cursor: pointer;
+  z-index: 5;
+}
+
+.password-toggle-btn:hover,
+.password-toggle-btn:focus {
+  color: var(--saji-primary-hover);
+  outline: none;
+}
+
+.form-control {
+  border-color: var(--saji-border);
+  color: var(--saji-text);
+  border-radius: 8px;
+  padding: 0.6rem 0.75rem;
+}
+
+.input-group .form-control {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.form-control:focus {
+  border-color: var(--saji-primary);
+  box-shadow: 0 0 0 0.2rem rgba(249, 115, 22, 0.18);
+}
+
+/* Checkbox */
+.form-check-input:checked {
+  background-color: var(--saji-primary);
+  border-color: var(--saji-primary);
+}
+
+.form-check-input:focus {
+  border-color: var(--saji-primary);
+  box-shadow: 0 0 0 0.2rem rgba(249, 115, 22, 0.18);
+}
+
+/* Tombol Utama */
+.btn-brand {
+  background-color: var(--saji-primary);
+  border-color: var(--saji-primary);
+  color: #FFFFFF;
+  font-weight: 600;
+  padding: 0.6rem 1rem;
+  border-radius: 8px;
+  transition: all 0.2s ease;
+}
+
+.btn-brand:hover,
+.btn-brand:focus,
+.btn-brand:active {
+  background-color: var(--saji-primary-hover) !important;
+  border-color: var(--saji-primary-hover) !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 6px 16px rgba(234, 88, 12, 0.25);
+}
+
+/* Back to top */
+.back-to-top {
+  background-color: var(--saji-primary);
+}
+
+.back-to-top:hover {
+  background-color: var(--saji-primary-hover);
+}

@@ -25,7 +25,7 @@
     </li>
 
     <li class="nav-item">
-      <a class="nav-link {{ request()->routeIs('stock-movements.create') ? 'active' : 'collapsed' }}" href="#">
+      <a class="nav-link {{ request()->routeIs('stock-movements.create') ? 'active' : 'collapsed' }}" href="{{ route('stock-movements.create') }}">
         <i class="bi bi-arrow-left-right"></i>
         <span>Transaksi Inventori</span>
       </a>
@@ -39,7 +39,7 @@
     </li>
 
     <li class="nav-item">
-      <a class="nav-link {{ request()->routeIs('stock-movements.index') ? 'active' : 'collapsed' }}" href="#">
+      <a class="nav-link {{ request()->routeIs('stock-movements.index') ? 'active' : 'collapsed' }}" href="{{ route('stock-movements.index') }}">
         <i class="bi bi-clock-history"></i>
         <span>Riwayat Stok</span>
       </a>

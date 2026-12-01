@@ -3,6 +3,7 @@
 use App\Http\Controllers\AssetInventoryController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\MaterialController;
+use App\Http\Controllers\StockMovementController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
@@ -31,4 +32,10 @@ Route::middleware('auth')->group(function () {
     Route::resource('materials', MaterialController::class);
     Route::resource('assets-inventory', AssetInventoryController::class)
         ->parameters(['assets-inventory' => 'asset']);
+    Route::get('/stock-movements', [StockMovementController::class, 'index'])
+        ->name('stock-movements.index');
+    Route::get('/stock-movements/create', [StockMovementController::class, 'create'])
+        ->name('stock-movements.create');
+    Route::post('/stock-movements', [StockMovementController::class, 'store'])
+        ->name('stock-movements.store');
 });

@@ -11,7 +11,7 @@
     <li class="nav-heading">Master & Stok</li>
 
     <li class="nav-item">
-      <a class="nav-link {{ request()->routeIs('items.*') ? 'active' : 'collapsed' }}" href="#">
+      <a class="nav-link {{ request()->routeIs('items.*') ? 'active' : 'collapsed' }}" href="{{ route('items.index') }}">
         <i class="bi bi-boxes"></i>
         <span>Data Barang & Stok</span>
       </a>

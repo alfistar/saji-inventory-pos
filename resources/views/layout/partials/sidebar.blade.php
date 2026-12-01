@@ -11,9 +11,16 @@
     <li class="nav-heading">Master & Stok</li>
 
     <li class="nav-item">
-      <a class="nav-link {{ request()->routeIs('items.*') ? 'active' : 'collapsed' }}" href="{{ route('items.index') }}">
+      <a class="nav-link {{ request()->routeIs('materials.*') ? 'active' : 'collapsed' }}" href="{{ route('materials.index') }}">
         <i class="bi bi-boxes"></i>
-        <span>Data Barang & Stok</span>
+        <span>Bahan &amp; Kemasan</span>
+      </a>
+    </li>
+
+    <li class="nav-item">
+      <a class="nav-link {{ request()->routeIs('assets-inventory.*') ? 'active' : 'collapsed' }}" href="{{ route('assets-inventory.index') }}">
+        <i class="bi bi-pc-display"></i>
+        <span>Aset Inventaris</span>
       </a>
     </li>
 

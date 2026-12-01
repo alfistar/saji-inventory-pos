@@ -116,8 +116,11 @@
                 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
                   <span class="fw-semibold small text-muted">Akses Cepat:</span>
                   <div class="d-flex flex-wrap gap-2">
-                    <a href="{{ route('items.index') }}" class="btn btn-sm btn-brand">
-                      <i class="bi bi-boxes"></i> Data Barang &amp; Stok
+                    <a href="{{ route('materials.index') }}" class="btn btn-sm btn-brand">
+                      <i class="bi bi-boxes"></i> Bahan &amp; Kemasan
+                    </a>
+                    <a href="{{ route('assets-inventory.index') }}" class="btn btn-sm btn-outline-primary">
+                      <i class="bi bi-pc-display"></i> Aset Inventaris
                     </a>
                     <a href="#" class="btn btn-sm btn-outline-secondary">
                       <i class="bi bi-arrow-left-right"></i> Catat Transaksi

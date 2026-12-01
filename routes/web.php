@@ -4,6 +4,8 @@ use App\Http\Controllers\AssetInventoryController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\MaterialController;
 use App\Http\Controllers\StockMovementController;
+use App\Http\Controllers\ProductController;
+use App\Http\Controllers\DamageController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
@@ -38,4 +40,10 @@ Route::middleware('auth')->group(function () {
         ->name('stock-movements.create');
     Route::post('/stock-movements', [StockMovementController::class, 'store'])
         ->name('stock-movements.store');
+        
 });
+
+Route::resource('products', ProductController::class);
+Route::get('/damages', [DamageController::class, 'index'])->name('damages.index');
+Route::get('/damages/create', [DamageController::class, 'create'])->name('damages.create');
+Route::post('/damages', [DamageController::class, 'store'])->name('damages.store');

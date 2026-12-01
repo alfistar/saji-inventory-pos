@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\View\View;
 
 class AuthController extends Controller
@@ -16,20 +18,30 @@ class AuthController extends Controller
 
     public function login(Request $request)
     {
-        $credentials = $request->validate([
-            'email' => ['required', 'email'],
+        $validated = $request->validate([
+            'username' => ['required', 'string'],
             'password' => ['required', 'string'],
         ]);
 
-        if (Auth::attempt($credentials, $request->boolean('remember'))) {
-            $request->session()->regenerate();
+        $username = trim($validated['username']);
+        $user = User::where('username', $username)->first();
 
-            return redirect()->intended(route('dashboard'));
+        if (!$user || !Hash::check($validated['password'], $user->password)) {
+            return back()
+                ->withErrors(['username' => 'Username atau password tidak sesuai.'])
+                ->onlyInput('username');
         }
 
-        return back()
-            ->withErrors(['email' => 'Email atau password tidak sesuai.'])
-            ->onlyInput('email');
+        if (!$user->is_active) {
+            return back()
+                ->withErrors(['username' => 'Akun ini sedang nonaktif. Hubungi Supervisor/PIC.'])
+                ->onlyInput('username');
+        }
+
+        Auth::login($user);
+        $request->session()->regenerate();
+
+        return redirect()->intended(route('dashboard'));
     }
 
     public function logout(Request $request): RedirectResponse

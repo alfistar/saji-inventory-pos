@@ -3,52 +3,53 @@
 namespace Database\Seeders;
 
 use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 
 class UserSeeder extends Seeder
 {
-    /**
-     * Run the database seeds.
-     */
     public function run(): void
     {
         $users = [
             [
                 'name' => 'Owner Eyala',
-                'email' => 'owner@saji.test',
+                'username' => 'owner_eyala',
                 'role' => User::ROLE_OWNER,
+                'is_active' => true,
             ],
             [
                 'name' => 'Supervisor Admin',
-                'email' => 'supervisor@saji.test',
+                'username' => 'spv_rungkut',
                 'role' => User::ROLE_SUPERVISOR,
+                'is_active' => true,
             ],
             [
-                'name' => 'Leader Operasional',
-                'email' => 'leader@saji.test',
+                'name' => 'Mayang',
+                'username' => 'mayang_leader',
                 'role' => User::ROLE_LEADER,
+                'is_active' => true,
             ],
             [
-                'name' => 'Kasir Eyala',
-                'email' => 'kasir@saji.test',
+                'name' => 'Rani Pratama',
+                'username' => 'rani_2',
                 'role' => User::ROLE_KASIR,
+                'is_active' => true,
             ],
             [
-                'name' => 'Staff Dapur',
-                'email' => 'staff@saji.test',
+                'name' => 'Ahmadzani',
+                'username' => 'zani_kitchen',
                 'role' => User::ROLE_STAFF,
+                'is_active' => true,
             ],
         ];
-        
 
         foreach ($users as $data) {
             User::updateOrCreate(
-                ['email' => $data['email']],
+                ['username' => $data['username']],
                 [
                     'name' => $data['name'],
                     'role' => $data['role'],
+                    'is_active' => $data['is_active'],
                     'password' => Hash::make('password'),
                 ]
             );

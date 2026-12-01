@@ -2,16 +2,11 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
-use Illuminate\Database\Eloquent\Attributes\Fillable;
-use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-// #[Fillable(['name', 'email', 'password'])]
-// #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
@@ -23,22 +18,30 @@ class User extends Authenticatable
     public const ROLE_KASIR = 'kasir';
     public const ROLE_STAFF = 'staff';
 
+    public const ROLE_OPTIONS = [
+        self::ROLE_OWNER => 'Owner',
+        self::ROLE_SUPERVISOR => 'Supervisor',
+        self::ROLE_LEADER => 'Leader',
+        self::ROLE_KASIR => 'Kasir',
+        self::ROLE_STAFF => 'Staff',
+    ];
+
     protected $fillable = [
         'name',
-        'email',
+        'username',
         'role',
+        'is_active',
         'password',
     ];
 
     protected $hidden = [
-        'password',
-        'remember_token',
+        'password'
     ];
 
     protected function casts(): array
     {
         return [
-            'email_verified_at' => 'datetime',
+            'is_active' => 'boolean',
             'password' => 'hashed',
         ];
     }
@@ -46,5 +49,10 @@ class User extends Authenticatable
     public function hasRole(string | array $roles): bool
     {
         return in_array($this->role, (array) $roles, true);
+    }
+
+    public function getRoleLabelAttribute(): string
+    {
+        return self::ROLE_OPTIONS[$this->role] ?? ucfirst((string) $this->role);
     }
 }

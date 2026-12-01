@@ -49,8 +49,8 @@
                 <div class="card-body">
 
                   <div class="pt-4 pb-2">
-                    <h5 class="card-title text-center pb-0 fs-4">Masuk ke SAJI</h5>
-                    <p class="text-center small text-muted">Masukkan email & password akun operasional</p>
+                    <h5 class="card-title text-center pb-0 fs-4">SELAMAT DATANG</h5>
+                    <p class="text-center small text-muted">Masukkan username &amp; password akun operasional</p>
                   </div>
 
                   @if ($errors->any())
@@ -63,20 +63,20 @@
                     @csrf
 
                     <div class="col-12">
-                      <label for="email" class="form-label">Email</label>
+                      <label for="username" class="form-label">Username</label>
                       <div class="input-group has-validation">
-                        <span class="input-group-text" id="inputGroupPrepend"><i class="bi bi-envelope"></i></span>
+                        <span class="input-group-text" id="inputGroupPrepend"><i class="bi bi-person"></i></span>
                         <input
-                          type="email"
-                          name="email"
-                          value="{{ old('email') }}"
-                          class="form-control @error('email') is-invalid @enderror"
-                          id="email"
-                          placeholder="Masukkan email"
+                          type="text"
+                          name="username"
+                          value="{{ old('username') }}"
+                          class="form-control @error('username') is-invalid @enderror"
+                          id="username"
+                          placeholder="Masukkan username"
                           required
                           autofocus
                         >
-                        <div class="invalid-feedback">Masukkan email yang valid.</div>
+                        <div class="invalid-feedback">Masukkan username yang valid.</div>
                       </div>
                     </div>
 
@@ -108,13 +108,6 @@
                         </div>
 
                         <div class="invalid-feedback">Masukkan password Anda.</div>
-                      </div>
-                    </div>
-
-                    <div class="col-12">
-                      <div class="form-check">
-                        <input class="form-check-input" type="checkbox" name="remember" value="1" id="rememberMe">
-                        <label class="form-check-label" for="rememberMe">Ingat saya</label>
                       </div>
                     </div>
 

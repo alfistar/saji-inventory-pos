@@ -25,7 +25,18 @@ class ProductController extends Controller
             });
         }
 
-        $products = $query->orderBy('name')->paginate(10)->withQueryString();
+        if ($request->filled('status')) {
+            if ($request->input('status') === 'active') {
+                $query->where('is_active', true);
+            } elseif ($request->input('status') === 'inactive') {
+                $query->where('is_active', false);
+            }
+        }
+
+        $products = $query
+            ->orderByRaw('LENGTH(sku) ASC, sku ASC')
+            ->paginate(10)
+            ->withQueryString();
 
         return view('products.index', compact('products'));
     }

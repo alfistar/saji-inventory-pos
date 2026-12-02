@@ -18,7 +18,6 @@
           </a>
         </div>
 
-        <!-- Form filter pencarian SKU/nama/kategori dan status aktif -->
         <form action="{{ route('products.index') }}" method="GET" class="row g-2 mb-3">
           <div class="col-md-6">
             <input
@@ -227,7 +226,6 @@
 
 @push('scripts')
 <script>
-  // Isi data modal detail dan modal hapus produk secara dinamis
   document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('.btn-detail-product').forEach(function (btn) {
       btn.addEventListener('click', function () {

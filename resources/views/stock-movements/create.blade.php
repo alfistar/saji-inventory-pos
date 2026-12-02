@@ -17,6 +17,16 @@
           </a>
         </div>
 
+        @if ($errors->any())
+          <div class="alert alert-danger py-2 small">
+            <ul class="mb-0">
+              @foreach ($errors->all() as $err)
+                <li>{{ $err }}</li>
+              @endforeach
+            </ul>
+          </div>
+        @endif
+
         <form action="{{ route('stock-movements.store') }}" method="POST" class="row g-3">
           @csrf
 

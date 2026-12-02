@@ -63,7 +63,7 @@
 
     <!-- Kasir penjualan -->
     <li class="nav-item">
-      {{-- <a class="nav-link {{ request()->routeIs('sales.*') ? 'active' : 'collapsed' }}" href="{{ route('sales.create') }}"> --}}
+      <a class="nav-link {{ request()->routeIs('sales.*') ? 'active' : 'collapsed' }}" href="{{ route('sales.create') }}">
         <i class="bi bi-cart-check"></i>
         <span>Transaksi Penjualan</span>
       </a>
@@ -71,7 +71,7 @@
 
     <!-- Laporan stok & penjualan -->
     <li class="nav-item">
-      {{-- <a class="nav-link {{ request()->routeIs('reports.*') ? 'active' : 'collapsed' }}" href="{{ route('reports.index') }}"> --}}
+      <a class="nav-link {{ request()->routeIs('reports.*') ? 'active' : 'collapsed' }}" href="{{ route('reports.index') }}">
         <i class="bi bi-file-earmark-bar-graph"></i>
         <span>Laporan</span>
       </a>

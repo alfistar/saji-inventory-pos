@@ -40,17 +40,17 @@
       @else
         <div class="row g-3">
 
-          <!-- 4 Card Ringkasan Dummy -->
+          <!-- Total Barang Aktual -->
           <div class="col-xxl-3 col-md-6">
             <div class="card info-card">
               <div class="card-body">
-                <h5 class="card-title">Total Barang <span>| Dummy</span></h5>
+                <h5 class="card-title">Total Barang <span>| Aktual</span></h5>
                 <div class="d-flex align-items-center">
                   <div class="card-icon rounded-circle d-flex align-items-center justify-content-center" style="background-color: #FFEDD5; color: #EA580C;">
                     <i class="bi bi-boxes"></i>
                   </div>
                   <div class="ps-3">
-                    <h6>24 Item</h6>
+                    <h6>{{ $totalItems }} Item</h6>
                     <span class="text-muted small pt-2">Bahan, kemasan &amp; aset</span>
                   </div>
                 </div>
@@ -58,16 +58,17 @@
             </div>
           </div>
 
+          <!-- Stok Minimum Aktual -->
           <div class="col-xxl-3 col-md-6">
             <div class="card info-card">
               <div class="card-body">
-                <h5 class="card-title">Stok Minimum <span>| Dummy</span></h5>
+                <h5 class="card-title">Stok Minimum <span>| Aktual</span></h5>
                 <div class="d-flex align-items-center">
                   <div class="card-icon rounded-circle d-flex align-items-center justify-content-center" style="background-color: #FEF3C7; color: #D97706;">
                     <i class="bi bi-exclamation-circle"></i>
                   </div>
                   <div class="ps-3">
-                    <h6>4 Item</h6>
+                    <h6>{{ $lowStockCount }} Item</h6>
                     <span class="text-muted small pt-2">Perlu restok segera</span>
                   </div>
                 </div>
@@ -75,16 +76,17 @@
             </div>
           </div>
 
+          <!-- Barang Rusak / Exp Hari Ini -->
           <div class="col-xxl-3 col-md-6">
             <div class="card info-card">
               <div class="card-body">
-                <h5 class="card-title">Barang Rusak / Exp <span>| Dummy</span></h5>
+                <h5 class="card-title">Barang Rusak / Exp <span>| Hari Ini</span></h5>
                 <div class="d-flex align-items-center">
                   <div class="card-icon rounded-circle d-flex align-items-center justify-content-center" style="background-color: #FEF3C7; color: #EA580C;">
                     <i class="bi bi-exclamation-triangle"></i>
                   </div>
                   <div class="ps-3">
-                    <h6>2 Catatan</h6>
+                    <h6>{{ $damageTodayCount }} Catatan</h6>
                     <span class="text-muted small pt-2">Hari ini</span>
                   </div>
                 </div>
@@ -92,16 +94,17 @@
             </div>
           </div>
 
+          <!-- Penjualan Hari Ini -->
           <div class="col-xxl-3 col-md-6">
             <div class="card info-card">
               <div class="card-body">
-                <h5 class="card-title">Penjualan Hari Ini <span>| Dummy</span></h5>
+                <h5 class="card-title">Penjualan Hari Ini <span>| Aktual</span></h5>
                 <div class="d-flex align-items-center">
                   <div class="card-icon rounded-circle d-flex align-items-center justify-content-center" style="background-color: #FFEDD5; color: #EA580C;">
                     <i class="bi bi-cash-stack"></i>
                   </div>
                   <div class="ps-3">
-                    <h6>Rp 1.450.000</h6>
+                    <h6>Rp {{ number_format($todaySalesTotal, 0, ',', '.') }}</h6>
                     <span class="text-muted small pt-2">Cash &amp; QRIS</span>
                   </div>
                 </div>
@@ -116,16 +119,16 @@
                 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
                   <span class="fw-semibold small text-muted">Akses Cepat:</span>
                   <div class="d-flex flex-wrap gap-2">
-                    <a href="{{ route('materials.index') }}" class="btn btn-sm btn-brand">
+                    <a href="{{ route('sales.create') }}" class="btn btn-sm btn-brand">
+                      <i class="bi bi-cart-check"></i> Kasir Penjualan
+                    </a>
+                    <a href="{{ route('materials.index') }}" class="btn btn-sm btn-outline-primary">
                       <i class="bi bi-boxes"></i> Bahan &amp; Kemasan
                     </a>
-                    <a href="{{ route('assets-inventory.index') }}" class="btn btn-sm btn-outline-primary">
-                      <i class="bi bi-pc-display"></i> Aset Inventaris
-                    </a>
-                    <a href="#" class="btn btn-sm btn-outline-secondary">
+                    <a href="{{ route('stock-movements.create') }}" class="btn btn-sm btn-outline-secondary">
                       <i class="bi bi-arrow-left-right"></i> Catat Transaksi
                     </a>
-                    <a href="#" class="btn btn-sm btn-outline-secondary">
+                    <a href="{{ route('reports.index') }}" class="btn btn-sm btn-outline-secondary">
                       <i class="bi bi-file-earmark-bar-graph"></i> Lihat Laporan
                     </a>
                   </div>
@@ -134,11 +137,11 @@
             </div>
           </div>
 
-          <!-- Diagram 1: Line Chart Tren Penjualan Harian -->
+          <!-- Diagram 1: Line Chart Tren Penjualan 7 Hari Terakhir -->
           <div class="col-lg-8">
             <div class="card h-100">
               <div class="card-body">
-                <h5 class="card-title">Tren Penjualan 7 Hari Terakhir <span>| Dummy</span></h5>
+                <h5 class="card-title">Tren Penjualan 7 Hari Terakhir <span>| Aktual</span></h5>
                 <div style="height: 280px;">
                   <canvas id="salesTrendChart"></canvas>
                 </div>
@@ -150,7 +153,7 @@
           <div class="col-lg-4">
             <div class="card h-100">
               <div class="card-body">
-                <h5 class="card-title">Komposisi Jenis Stok <span>| Dummy</span></h5>
+                <h5 class="card-title">Komposisi Jenis Stok <span>| Aktual</span></h5>
                 <div style="height: 280px;">
                   <canvas id="itemCompositionChart"></canvas>
                 </div>
@@ -176,10 +179,10 @@
           new Chart(trendCanvas, {
             type: 'line',
             data: {
-              labels: ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'],
+              labels: @json($trendLabels),
               datasets: [{
                 label: 'Penjualan (Ribu Rp)',
-                data: [850, 920, 1100, 980, 1340, 1620, 1450],
+                data: @json($trendValues),
                 borderColor: '#F97316',
                 backgroundColor: 'rgba(249, 115, 22, 0.14)',
                 fill: true,
@@ -191,17 +194,10 @@
             options: {
               responsive: true,
               maintainAspectRatio: false,
-              plugins: {
-                legend: { display: false }
-              },
+              plugins: { legend: { display: false } },
               scales: {
-                y: {
-                  beginAtZero: true,
-                  grid: { color: '#F1F5F9' }
-                },
-                x: {
-                  grid: { display: false }
-                }
+                y: { beginAtZero: true, grid: { color: '#F1F5F9' } },
+                x: { grid: { display: false } }
               }
             }
           });
@@ -214,7 +210,7 @@
             data: {
               labels: ['Bahan Baku', 'Kemasan', 'Aset Inventaris'],
               datasets: [{
-                data: [12, 7, 5],
+                data: [{{ $bahanCount }}, {{ $kemasanCount }}, {{ $asetCount }}],
                 backgroundColor: ['#F97316', '#FBBF24', '#1D4ED8'],
                 borderWidth: 1
               }]
@@ -222,9 +218,7 @@
             options: {
               responsive: true,
               maintainAspectRatio: false,
-              plugins: {
-                legend: { position: 'bottom' }
-              }
+              plugins: { legend: { position: 'bottom' } }
             }
           });
         }

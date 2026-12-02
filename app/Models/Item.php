@@ -22,6 +22,7 @@ class Item extends Model
     protected $fillable = [
         'name',
         'type',
+        'is_reusable',
         'category',
         'unit',
         'stock',
@@ -33,6 +34,7 @@ class Item extends Model
     protected function casts(): array
     {
         return [
+            'is_reusable' => 'boolean',
             'stock' => 'decimal:2',
             'min_stock' => 'decimal:2',
             'expired_at' => 'date',

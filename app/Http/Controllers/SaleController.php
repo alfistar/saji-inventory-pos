@@ -117,6 +117,20 @@ class SaleController extends Controller
                 /** @var Product $product */
                 $product = $products->get((int) $line['product_id']);
                 $qty = (int) $line['quantity'];
+
+                if (!$product || !$product->isAvailableForSale()) {
+                    $reason = $product?->unavailableReason() ?? 'Menu tidak tersedia';
+                    throw ValidationException::withMessages([
+                        'lines' => "Menu " . ($product->name ?? 'terpilih') . " habis / belum bisa dijual: {$reason}.",
+                    ]);
+                }
+
+                if ($qty > $product->maxAvailablePortions()) {
+                    throw ValidationException::withMessages([
+                        'lines' => "Jumlah {$product->name} ({$qty}) melebihi batas stok bahan tersedia (" . $product->maxAvailablePortions() . " porsi).",
+                    ]);
+                }
+
                 $unitPrice = (float) $product->price;
                 $subtotal = round($unitPrice * $qty, 2);
                 $subtotalAmount += $subtotal;
@@ -130,6 +144,9 @@ class SaleController extends Controller
                 ];
 
                 foreach ($product->compositions as $comp) {
+                    if ($comp->item?->is_reusable) {
+                        continue;
+                    }
                     $itemId = (int) $comp->item_id;
                     $needed = round((float) $comp->quantity_used * $qty, 2);
                     $requiredMaterials[$itemId] = round(($requiredMaterials[$itemId] ?? 0) + $needed, 2);
@@ -317,17 +334,21 @@ class SaleController extends Controller
     private function restoreRecipeStock(Sale $sale, ?int $userId): void
     {
         $sale->load('items');
-        $products = Product::with('compositions')->get()->keyBy('name');
+        $allProducts = Product::with('compositions')->get();
 
         foreach ($sale->items as $saleItem) {
-            $product = $products->get($saleItem->item_name);
+            $product = $allProducts->first(function ($prod) use ($saleItem) {
+                return $prod->name === $saleItem->item_name
+                    || (!empty($prod->online_name) && $prod->online_name === $saleItem->item_name);
+            });
+
             if (!$product) {
                 continue;
             }
 
             foreach ($product->compositions as $comp) {
                 $item = Item::lockForUpdate()->find($comp->item_id);
-                if (!$item) {
+                if (!$item || $item->is_reusable) {
                     continue;
                 }
 

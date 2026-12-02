@@ -19,6 +19,7 @@ class ProductController extends Controller
             $search = trim((string) $request->input('search'));
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
+                    ->orWhere('online_name', 'like', "%{$search}%")
                     ->orWhere('sku', 'like', "%{$search}%")
                     ->orWhere('category', 'like', "%{$search}%");
             });
@@ -31,10 +32,10 @@ class ProductController extends Controller
 
     public function create(): View
     {
-        // Ambil bahan baku & kemasan sebagai pilihan komposisi resep
         $materials = Item::whereIn('type', [Item::TYPE_BAHAN, Item::TYPE_KEMASAN])->orderBy('name')->get();
+        $stationOptions = Product::STATION_OPTIONS;
 
-        return view('products.create', compact('materials'));
+        return view('products.create', compact('materials', 'stationOptions'));
     }
 
     public function store(Request $request): RedirectResponse
@@ -42,7 +43,9 @@ class ProductController extends Controller
         $validated = $request->validate([
             'sku' => ['required', 'string', 'max:40', 'unique:products,sku'],
             'name' => ['required', 'string', 'max:120'],
+            'online_name' => ['nullable', 'string', 'max:120'],
             'category' => ['nullable', 'string', 'max:60'],
+            'station' => ['nullable', 'string', 'max:30'],
             'price' => ['required', 'numeric', 'min:0'],
             'is_active' => ['nullable', 'boolean'],
             'notes' => ['nullable', 'string'],
@@ -55,7 +58,9 @@ class ProductController extends Controller
             $product = Product::create([
                 'sku' => strtoupper(trim($validated['sku'])),
                 'name' => $validated['name'],
+                'online_name' => $validated['online_name'] ?? null,
                 'category' => $validated['category'] ?? null,
+                'station' => $validated['station'] ?? 'Checker',
                 'price' => $validated['price'],
                 'is_active' => $request->boolean('is_active', true),
                 'notes' => $validated['notes'] ?? null,
@@ -71,8 +76,9 @@ class ProductController extends Controller
     {
         $product->load('compositions');
         $materials = Item::whereIn('type', [Item::TYPE_BAHAN, Item::TYPE_KEMASAN])->orderBy('name')->get();
+        $stationOptions = Product::STATION_OPTIONS;
 
-        return view('products.edit', compact('product', 'materials'));
+        return view('products.edit', compact('product', 'materials', 'stationOptions'));
     }
 
     public function update(Request $request, Product $product): RedirectResponse
@@ -80,7 +86,9 @@ class ProductController extends Controller
         $validated = $request->validate([
             'sku' => ['required', 'string', 'max:40', 'unique:products,sku,' . $product->id],
             'name' => ['required', 'string', 'max:120'],
+            'online_name' => ['nullable', 'string', 'max:120'],
             'category' => ['nullable', 'string', 'max:60'],
+            'station' => ['nullable', 'string', 'max:30'],
             'price' => ['required', 'numeric', 'min:0'],
             'is_active' => ['nullable', 'boolean'],
             'notes' => ['nullable', 'string'],
@@ -93,7 +101,9 @@ class ProductController extends Controller
             $product->update([
                 'sku' => strtoupper(trim($validated['sku'])),
                 'name' => $validated['name'],
+                'online_name' => $validated['online_name'] ?? null,
                 'category' => $validated['category'] ?? null,
+                'station' => $validated['station'] ?? 'Checker',
                 'price' => $validated['price'],
                 'is_active' => $request->boolean('is_active', true),
                 'notes' => $validated['notes'] ?? null,
@@ -115,7 +125,6 @@ class ProductController extends Controller
 
     private function syncCompositions(Product $product, array $rows): void
     {
-        // Simpan baris komposisi yang memiliki item_id dan quantity_used valid
         foreach ($rows as $row) {
             if (!empty($row['item_id']) && !empty($row['quantity_used']) && (float) $row['quantity_used'] > 0) {
                 $product->compositions()->updateOrCreate(

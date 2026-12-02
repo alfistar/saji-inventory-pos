@@ -10,16 +10,44 @@ class Product extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['sku', 'name', 'category', 'price', 'is_active', 'notes'];
+    public const STATION_OPTIONS = [
+        'Bar' => 'Bar',
+        'Dimsum' => 'Dimsum',
+        'Mie' => 'Mie',
+        'Checker' => 'Checker',
+    ];
+
+    protected $fillable = [
+        'sku',
+        'name',
+        'online_name',
+        'category',
+        'station',
+        'price',
+        'is_active',
+        'notes',
+    ];
 
     protected function casts(): array
     {
-        return ['price' => 'decimal:2', 'is_active' => 'boolean'];
+        return [
+            'price' => 'decimal:2',
+            'is_active' => 'boolean',
+        ];
     }
 
-    // Daftar bahan baku / kemasan penyusun produk (satu namespace App\Models)
     public function compositions(): HasMany
     {
         return $this->hasMany(ProductMaterial::class);
+    }
+
+    public function displayNameForChannel(?string $channel): string
+    {
+        $isOnline = in_array($channel, ['gofood', 'grabfood', 'shopeefood', 'online'], true);
+        if ($isOnline && !empty($this->online_name)) {
+            return $this->online_name;
+        }
+
+        return $this->name;
     }
 }

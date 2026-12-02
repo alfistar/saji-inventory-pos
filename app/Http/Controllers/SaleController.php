@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Item;
 use App\Models\Product;
 use App\Models\Sale;
+use App\Models\SaleActionLog;
 use App\Models\SaleItem;
 use App\Models\StockMovement;
 use Illuminate\Http\RedirectResponse;
@@ -18,11 +19,17 @@ class SaleController extends Controller
 {
     public function index(Request $request): View
     {
-        $query = Sale::with(['cashier', 'items']);
+        $query = Sale::with(['cashier', 'items', 'actionLogs']);
 
         if ($request->filled('search')) {
             $search = trim((string) $request->input('search'));
-            $query->where('invoice_number', 'like', "%{$search}%");
+            $query->where(function ($q) use ($search) {
+                $q->where('invoice_number', 'like', "%{$search}%")
+                    ->orWhere('reference_code', 'like', "%{$search}%")
+                    ->orWhere('payment_proof', 'like', "%{$search}%")
+                    ->orWhere('customer_name', 'like', "%{$search}%")
+                    ;
+            });
         }
 
         if ($request->filled('channel') && array_key_exists($request->input('channel'), Sale::CHANNEL_OPTIONS)) {
@@ -57,7 +64,6 @@ class SaleController extends Controller
 
     public function create(): View
     {
-        // Ambil produk aktif beserta komposisi bahan/kemasannya
         $products = Product::with('compositions.item')
             ->where('is_active', true)
             ->orderBy('name')
@@ -75,8 +81,12 @@ class SaleController extends Controller
     {
         $validated = $request->validate([
             'channel' => ['required', 'string', Rule::in(array_keys(Sale::CHANNEL_OPTIONS))],
+            'reference_code' => ['nullable', 'string', 'max:80'],
+            'customer_name' => ['nullable', 'string', 'max:120'],
             'payment_method' => ['required', 'string', Rule::in(array_keys(Sale::PAYMENT_OPTIONS))],
+            'payment_proof' => ['nullable', 'string', 'max:120'],
             'payment_status' => ['required', 'string', Rule::in(array_keys(Sale::STATUS_OPTIONS))],
+            'discount_amount' => ['nullable', 'numeric', 'min:0'],
             'paid_amount' => ['nullable', 'numeric', 'min:0'],
             'sold_at' => ['nullable', 'date'],
             'notes' => ['nullable', 'string', 'max:500'],
@@ -85,7 +95,6 @@ class SaleController extends Controller
             'lines.*.quantity' => ['nullable', 'integer', 'min:1'],
         ]);
 
-        // Saring baris pesanan yang dipilih produk & qty-nya
         $selectedLines = collect($validated['lines'])
             ->filter(fn ($line) => !empty($line['product_id']) && !empty($line['quantity']) && (int) $line['quantity'] > 0)
             ->values();
@@ -100,9 +109,8 @@ class SaleController extends Controller
             $productIds = $selectedLines->pluck('product_id')->unique()->values();
             $products = Product::with('compositions.item')->whereIn('id', $productIds)->get()->keyBy('id');
 
-            // Akumulasi kebutuhan stok bahan baku / kemasan dari seluruh item terjual
             $requiredMaterials = [];
-            $totalAmount = 0.0;
+            $subtotalAmount = 0.0;
             $detailRows = [];
 
             foreach ($selectedLines as $line) {
@@ -111,10 +119,11 @@ class SaleController extends Controller
                 $qty = (int) $line['quantity'];
                 $unitPrice = (float) $product->price;
                 $subtotal = round($unitPrice * $qty, 2);
-                $totalAmount += $subtotal;
+                $subtotalAmount += $subtotal;
 
                 $detailRows[] = [
                     'product' => $product,
+                    'display_name' => $product->displayNameForChannel($validated['channel']),
                     'quantity' => $qty,
                     'unit_price' => $unitPrice,
                     'subtotal' => $subtotal,
@@ -127,14 +136,14 @@ class SaleController extends Controller
                 }
             }
 
-            $totalAmount = round($totalAmount, 2);
+            $discountAmount = round(max(0, (float) ($validated['discount_amount'] ?? 0)), 2);
+            $totalAmount = round(max(0, $subtotalAmount - $discountAmount), 2);
             $status = $validated['payment_status'];
 
-            // Hitung nominal bayar & kembalian
             if ($status === Sale::STATUS_PAID) {
-                $paidAmount = $validated['payment_method'] === Sale::PAYMENT_QRIS
-                    ? $totalAmount
-                    : round((float) ($validated['paid_amount'] ?? $totalAmount), 2);
+                $paidAmount = $validated['payment_method'] === Sale::PAYMENT_CASH
+                    ? round((float) ($validated['paid_amount'] ?? $totalAmount), 2)
+                    : $totalAmount;
 
                 if ($validated['payment_method'] === Sale::PAYMENT_CASH && $paidAmount < $totalAmount) {
                     throw ValidationException::withMessages([
@@ -142,13 +151,14 @@ class SaleController extends Controller
                     ]);
                 }
 
-                $changeAmount = round(max(0, $paidAmount - $totalAmount), 2);
+                $changeAmount = $validated['payment_method'] === Sale::PAYMENT_CASH
+                    ? round(max(0, $paidAmount - $totalAmount), 2)
+                    : 0.0;
             } else {
                 $paidAmount = round((float) ($validated['paid_amount'] ?? 0), 2);
                 $changeAmount = 0.0;
             }
 
-            // Kunci & potong stok bahan/kemasan hanya jika transaksi tidak dibatalkan
             if ($status !== Sale::STATUS_CANCELLED && !empty($requiredMaterials)) {
                 $lockedItems = Item::whereIn('id', array_keys($requiredMaterials))
                     ->lockForUpdate()
@@ -156,12 +166,10 @@ class SaleController extends Controller
                     ->keyBy('id');
 
                 foreach ($requiredMaterials as $itemId => $neededQty) {
-                    /** @var Item|null $item */
                     $item = $lockedItems->get($itemId);
                     if (!$item) {
                         continue;
                     }
-
                     $before = (float) $item->stock;
                     if ($before < $neededQty) {
                         throw ValidationException::withMessages([
@@ -172,14 +180,21 @@ class SaleController extends Controller
             }
 
             $invoiceNumber = 'INV-' . now()->format('Ymd-His') . '-' . random_int(100, 999);
+            $proofNumber = !empty($validated['payment_proof'])
+                ? trim($validated['payment_proof'])
+                : strtoupper($validated['payment_method']) . '-' . now()->format('His') . '-' . random_int(100, 999);
 
             $sale = Sale::create([
                 'invoice_number' => $invoiceNumber,
                 'user_id' => $request->user()?->id,
+                'customer_name' => !empty($validated['customer_name']) ? trim($validated['customer_name']) : null,
                 'channel' => $validated['channel'],
+                'reference_code' => $validated['reference_code'] ?? null,
                 'payment_method' => $validated['payment_method'],
+                'payment_proof' => $proofNumber,
                 'payment_status' => $status,
                 'total_amount' => $totalAmount,
+                'discount_amount' => $discountAmount,
                 'paid_amount' => $paidAmount,
                 'change_amount' => $changeAmount,
                 'notes' => $validated['notes'] ?? null,
@@ -190,7 +205,7 @@ class SaleController extends Controller
                 SaleItem::create([
                     'sale_id' => $sale->id,
                     'item_id' => null,
-                    'item_name' => $row['product']->name,
+                    'item_name' => $row['display_name'],
                     'unit' => 'porsi',
                     'quantity' => $row['quantity'],
                     'unit_price' => $row['unit_price'],
@@ -198,7 +213,6 @@ class SaleController extends Controller
                 ]);
             }
 
-            // Potong stok bahan & catat mutasi bertipe usage
             if ($status !== Sale::STATUS_CANCELLED && !empty($requiredMaterials)) {
                 $lockedItems = Item::whereIn('id', array_keys($requiredMaterials))
                     ->lockForUpdate()
@@ -206,12 +220,10 @@ class SaleController extends Controller
                     ->keyBy('id');
 
                 foreach ($requiredMaterials as $itemId => $neededQty) {
-                    /** @var Item|null $item */
                     $item = $lockedItems->get($itemId);
                     if (!$item) {
                         continue;
                     }
-
                     $before = round((float) $item->stock, 2);
                     $after = round($before - $neededQty, 2);
                     $item->update(['stock' => $after]);
@@ -223,7 +235,7 @@ class SaleController extends Controller
                         'quantity' => $neededQty,
                         'stock_before' => $before,
                         'stock_after' => $after,
-                        'notes' => "Penjualan nota {$invoiceNumber}",
+                        'notes' => "Penjualan nota {$invoiceNumber} (Bukti: {$proofNumber})",
                         'occurred_at' => $sale->sold_at,
                     ]);
                 }
@@ -239,34 +251,102 @@ class SaleController extends Controller
 
     public function show(Sale $sale): View
     {
-        $sale->load(['cashier', 'items']);
+        $sale->load(['cashier', 'items', 'actionLogs.user']);
 
         return view('sales.show', [
             'sale' => $sale,
             'statusOptions' => Sale::STATUS_OPTIONS,
+            'paymentOptions' => Sale::PAYMENT_OPTIONS,
         ]);
     }
 
     public function updatePaymentStatus(Request $request, Sale $sale): RedirectResponse
     {
         $validated = $request->validate([
+            'action_type' => ['nullable', 'string', Rule::in(['status', 'void', 'refund', 'compensation', 'method_correction'])],
             'payment_status' => ['required', 'string', Rule::in(array_keys(Sale::STATUS_OPTIONS))],
+            'payment_method' => ['nullable', 'string', Rule::in(array_keys(Sale::PAYMENT_OPTIONS))],
+            'payment_proof' => ['nullable', 'string', 'max:120'],
             'paid_amount' => ['nullable', 'numeric', 'min:0'],
+            'action_amount' => ['nullable', 'numeric', 'min:0'],
+            'reason' => ['nullable', 'string', 'max:300'],
         ]);
 
-        $total = (float) $sale->total_amount;
-        $status = $validated['payment_status'];
-        $paid = $status === Sale::STATUS_PAID
-            ? max($total, (float) ($validated['paid_amount'] ?? $sale->paid_amount))
-            : (float) ($validated['paid_amount'] ?? $sale->paid_amount);
-        $change = $status === Sale::STATUS_PAID ? round(max(0, $paid - $total), 2) : 0.0;
+        DB::transaction(function () use ($validated, $sale, $request) {
+            $previousStatus = $sale->payment_status;
+            $status = $validated['payment_status'];
+            $total = (float) $sale->total_amount;
 
-        $sale->update([
-            'payment_status' => $status,
-            'paid_amount' => round($paid, 2),
-            'change_amount' => $change,
-        ]);
+            $paid = $status === Sale::STATUS_PAID
+                ? max($total, (float) ($validated['paid_amount'] ?? $sale->paid_amount))
+                : (float) ($validated['paid_amount'] ?? $sale->paid_amount);
 
-        return redirect()->route('sales.show', $sale)->with('success', 'Status pembayaran nota diperbarui.');
+            $change = ($status === Sale::STATUS_PAID && $sale->payment_method === Sale::PAYMENT_CASH)
+                ? round(max(0, $paid - $total), 2)
+                : 0.0;
+
+            $sale->update([
+                'payment_status' => $status,
+                'payment_method' => $validated['payment_method'] ?? $sale->payment_method,
+                'payment_proof' => !empty($validated['payment_proof']) ? trim($validated['payment_proof']) : $sale->payment_proof,
+                'paid_amount' => round($paid, 2),
+                'change_amount' => $change,
+            ]);
+
+            // Kembalikan stok jika sebelumnya tidak dibatalkan lalu sekarang di-VOID/cancelled
+            if ($previousStatus !== Sale::STATUS_CANCELLED && $status === Sale::STATUS_CANCELLED) {
+                $this->restoreRecipeStock($sale, $request->user()?->id);
+            }
+
+            $actionName = $validated['action_type'] ?? ($status === Sale::STATUS_CANCELLED ? 'void' : 'status_update');
+
+            SaleActionLog::create([
+                'sale_id' => $sale->id,
+                'user_id' => $request->user()?->id,
+                'action' => $actionName,
+                'amount' => round((float) ($validated['action_amount'] ?? 0), 2),
+                'proof_code' => $validated['payment_proof'] ?? $sale->payment_proof,
+                'reason' => $validated['reason'] ?? "Update status ke {$status}",
+                'acted_at' => now(),
+            ]);
+        });
+
+        return redirect()->route('sales.show', $sale)->with('success', 'Status / bukti transaksi diperbarui & dicatat di log.');
+    }
+
+    private function restoreRecipeStock(Sale $sale, ?int $userId): void
+    {
+        $sale->load('items');
+        $products = Product::with('compositions')->get()->keyBy('name');
+
+        foreach ($sale->items as $saleItem) {
+            $product = $products->get($saleItem->item_name);
+            if (!$product) {
+                continue;
+            }
+
+            foreach ($product->compositions as $comp) {
+                $item = Item::lockForUpdate()->find($comp->item_id);
+                if (!$item) {
+                    continue;
+                }
+
+                $restoreQty = round((float) $comp->quantity_used * (float) $saleItem->quantity, 2);
+                $before = round((float) $item->stock, 2);
+                $after = round($before + $restoreQty, 2);
+                $item->update(['stock' => $after]);
+
+                StockMovement::create([
+                    'item_id' => $item->id,
+                    'user_id' => $userId,
+                    'type' => StockMovement::TYPE_IN,
+                    'quantity' => $restoreQty,
+                    'stock_before' => $before,
+                    'stock_after' => $after,
+                    'notes' => "Void/Batal nota {$sale->invoice_number} (pengembalian stok resep)",
+                    'occurred_at' => now(),
+                ]);
+            }
+        }
     }
 }

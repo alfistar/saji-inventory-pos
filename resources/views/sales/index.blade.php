@@ -55,6 +55,7 @@
         <thead>
           <tr>
             <th>No. Nota</th>
+            <th>Pembeli</th>
             <th>Waktu</th>
             <th>Channel</th>
             <th>Metode</th>
@@ -75,6 +76,7 @@
             @endphp
             <tr>
               <td><code>{{ $sale->invoice_number }}</code></td>
+              <td>{{ $sale->customer_name ?? '-' }}</td>
               <td>{{ optional($sale->sold_at)->format('d/m/Y H:i') }}</td>
               <td>{{ $sale->channel_label }}</td>
               <td>{{ $sale->payment_method_label }}</td>

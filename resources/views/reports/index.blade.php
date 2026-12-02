@@ -73,6 +73,35 @@
     </div>
   </div>
 
+  <!-- Tabel Rekap Penjualan -->
+  <div class="col-12">
+    <div class="card">
+      <div class="card-body pt-4">
+        <h5 class="card-title p-0 mb-3">Rekap Metode Pembayaran (Daily Sales — Eyala Rungkut)</h5>
+        <div class="table-responsive">
+          <table class="table table-sm table-bordered align-middle">
+            <thead>
+              <tr>
+                <th>Metode Pembayaran</th>
+                <th class="text-center">Jumlah TRX</th>
+                <th class="text-end">Total Nominal</th>
+              </tr>
+            </thead>
+            <tbody>
+              @foreach ($paymentBreakdown as $row)
+                <tr>
+                  <td class="fw-semibold">{{ $row['label'] }}</td>
+                  <td class="text-center">{{ $row['trx_count'] }}</td>
+                  <td class="text-end">Rp {{ number_format($row['amount'], 0, ',', '.') }}</td>
+                </tr>
+              @endforeach
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Tabel Rekap Stok Barang -->
   <div class="col-12">
     <div class="card">

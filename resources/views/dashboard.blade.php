@@ -38,6 +38,17 @@
       @hasSection('content')
         @yield('content')
       @else
+        @php
+          $role = Auth::user()?->role;
+          $canAccess = fn (array $roles): bool => $role !== null && in_array($role, $roles, true);
+
+          $allowSales = $canAccess(['kasir', 'supervisor']);
+          $allowMaterials = $canAccess(['owner', 'supervisor', 'staff_kitchen']);
+          $allowStockMovement = $canAccess(['supervisor']);
+          $allowReports = $canAccess(['owner', 'supervisor']);
+          $hasQuickActions = $allowSales || $allowMaterials || $allowStockMovement || $allowReports;
+        @endphp
+
         <div class="row g-3">
 
           <!-- Total Barang Aktual -->
@@ -113,29 +124,39 @@
           </div>
 
           <!-- Akses Cepat -->
-          <div class="col-12">
-            <div class="card">
-              <div class="card-body py-3">
-                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
-                  <span class="fw-semibold small text-muted">Akses Cepat:</span>
-                  <div class="d-flex flex-wrap gap-2">
-                    <a href="{{ route('sales.create') }}" class="btn btn-sm btn-brand">
-                      <i class="bi bi-cart-check"></i> Kasir Penjualan
-                    </a>
-                    <a href="{{ route('materials.index') }}" class="btn btn-sm btn-outline-primary">
-                      <i class="bi bi-boxes"></i> Bahan &amp; Kemasan
-                    </a>
-                    <a href="{{ route('stock-movements.create') }}" class="btn btn-sm btn-outline-secondary">
-                      <i class="bi bi-arrow-left-right"></i> Catat Transaksi
-                    </a>
-                    <a href="{{ route('reports.index') }}" class="btn btn-sm btn-outline-secondary">
-                      <i class="bi bi-file-earmark-bar-graph"></i> Lihat Laporan
-                    </a>
+          @if ($hasQuickActions)
+            <div class="col-12">
+              <div class="card">
+                <div class="card-body py-3">
+                  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                    <span class="fw-semibold small text-muted">Akses Cepat:</span>
+                    <div class="d-flex flex-wrap gap-2">
+                      @if ($allowSales)
+                        <a href="{{ route('sales.create') }}" class="btn btn-sm btn-brand">
+                          <i class="bi bi-cart-check"></i> Kasir Penjualan
+                        </a>
+                      @endif
+                      @if ($allowMaterials)
+                        <a href="{{ route('materials.index') }}" class="btn btn-sm btn-outline-primary">
+                          <i class="bi bi-boxes"></i> Bahan &amp; Kemasan
+                        </a>
+                      @endif
+                      @if ($allowStockMovement)
+                        <a href="{{ route('stock-movements.create') }}" class="btn btn-sm btn-outline-secondary">
+                          <i class="bi bi-arrow-left-right"></i> Catat Transaksi
+                        </a>
+                      @endif
+                      @if ($allowReports)
+                        <a href="{{ route('reports.index') }}" class="btn btn-sm btn-outline-secondary">
+                          <i class="bi bi-file-earmark-bar-graph"></i> Lihat Laporan
+                        </a>
+                      @endif
+                    </div>
                   </div>
                 </div>
               </div>
             </div>
-          </div>
+          @endif
 
           <!-- Diagram 1: Line Chart Tren Penjualan 7 Hari Terakhir -->
           <div class="col-lg-8">

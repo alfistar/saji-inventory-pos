@@ -21,16 +21,27 @@ class AuthController extends Controller
 
     public function login(Request $request): RedirectResponse
     {
-        $credentials = $request->validate([
-            'email' => ['required', 'email'],
+        $validated = $request->validate([
+            'username' => ['required', 'string'],
             'password' => ['required', 'string'],
+        ], [
+            'username.required' => 'Username atau email wajib diisi.',
+            'password.required' => 'Password wajib diisi.',
         ]);
+
+        $loginInput = trim($validated['username']);
+        $field = filter_var($loginInput, FILTER_VALIDATE_EMAIL) ? 'email' : 'username';
+
+        $credentials = [
+            $field => $loginInput,
+            'password' => $validated['password'],
+        ];
 
         if (! Auth::attempt($credentials, $request->boolean('remember'))) {
             return back()
-                ->withInput($request->only('email', 'remember'))
+                ->withInput($request->only('username', 'remember'))
                 ->withErrors([
-                    'email' => 'Email atau password tidak sesuai.',
+                    'username' => 'Username atau password tidak sesuai.',
                 ]);
         }
 
@@ -54,8 +65,8 @@ class AuthController extends Controller
     public function redirectPathForRole(?string $role): string
     {
         return match ($role) {
-            User::ROLE_KASIR => route('sales.create'),
-            User::ROLE_STAFF_KITCHEN => route('damages.index'),
+            User::ROLE_KASIR => route('dashboard'),
+            User::ROLE_STAFF_KITCHEN => route('dashboard'),
             User::ROLE_SUPERVISOR, User::ROLE_OWNER => route('dashboard'),
             default => route('login'),
         };

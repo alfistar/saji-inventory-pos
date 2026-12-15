@@ -21,8 +21,8 @@ Route::get('/', function () {
     $role = Auth::user()?->role;
 
     return match ($role) {
-        'kasir' => redirect()->route('sales.create'),
-        'staff_kitchen' => redirect()->route('damages.index'),
+        'kasir' => redirect()->route('dashboard'),
+        'staff_kitchen' => redirect()->route('dashboard'),
         default => redirect()->route('dashboard'),
     };
 });
@@ -35,10 +35,8 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
-    // Dashboard (Owner & Supervisor)
-    Route::get('/dashboard', [DashboardController::class, 'index'])
-        ->middleware('role:owner,supervisor')
-        ->name('dashboard');
+    // Dashboard bisa dilihat semua peran yang terautentikasi; menu & aksi non-akses tampil disabled
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     // Data Karyawan & Akun (khusus Supervisor)
     Route::middleware('role:supervisor')->group(function () {

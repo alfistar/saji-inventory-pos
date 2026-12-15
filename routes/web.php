@@ -14,9 +14,17 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
-    return Auth::check()
-        ? redirect()->route('dashboard')
-        : redirect()->route('login');
+    if (! Auth::check()) {
+        return redirect()->route('login');
+    }
+
+    $role = Auth::user()?->role;
+
+    return match ($role) {
+        'kasir' => redirect()->route('sales.create'),
+        'staff_kitchen' => redirect()->route('damages.index'),
+        default => redirect()->route('dashboard'),
+    };
 });
 
 Route::middleware('guest')->group(function () {
@@ -34,6 +42,8 @@ Route::middleware('auth')->group(function () {
 
     // Data Karyawan & Akun (khusus Supervisor)
     Route::middleware('role:supervisor')->group(function () {
+        Route::get('employees/{employee}/wa-template', [EmployeeController::class, 'waTemplate'])
+            ->name('employees.wa-template');
         Route::resource('employees', EmployeeController::class)->except(['show']);
     });
 

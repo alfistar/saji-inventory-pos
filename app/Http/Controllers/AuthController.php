@@ -6,55 +6,58 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\View\View;
 
 class AuthController extends Controller
 {
-    public function showLoginForm(): View
+    public function showLoginForm(): View|RedirectResponse
     {
+        if (Auth::check()) {
+            return redirect()->to($this->redirectPathForRole(Auth::user()?->role));
+        }
+
         return view('auth.login');
     }
 
-    public function login(Request $request)
+    public function login(Request $request): RedirectResponse
     {
-        $validated =$request->validate([
-            'username' => ['required', 'string'],
+        $credentials = $request->validate([
+            'email' => ['required', 'email'],
             'password' => ['required', 'string'],
         ]);
 
-        $username = trim($validated['username']);
-        $user = User::where('username',$username)->first();
-
-        if (!$user || !Hash::check($validated['password'],$user->password)) {
+        if (! Auth::attempt($credentials, $request->boolean('remember'))) {
             return back()
-                ->withErrors(['username' => 'Username atau password tidak sesuai.'])
-                ->onlyInput('username');
+                ->withInput($request->only('email', 'remember'))
+                ->withErrors([
+                    'email' => 'Email atau password tidak sesuai.',
+                ]);
         }
 
-        if (!$user->is_active) {
-            return back()
-                ->withErrors(['username' => 'Akun ini sedang nonaktif. Hubungi Supervisor.'])
-                ->onlyInput('username');
-        }
+        $request->session()->regenerate();
 
-        Auth::login($user);$request->session()->regenerate();
+        $role = $request->user()?->role;
 
-        $defaultRoute = match ($user->role) {
-            User::ROLE_KASIR => 'sales.create',
-            User::ROLE_STAFF_KITCHEN => 'damages.index',
-            default => 'dashboard',
-        };
-
-        return redirect()->intended(route($defaultRoute));
+        return redirect()->intended($this->redirectPathForRole($role));
     }
 
     public function logout(Request $request): RedirectResponse
     {
         Auth::logout();
 
-        $request->session()->invalidate();$request->session()->regenerateToken();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
 
         return redirect()->route('login');
+    }
+
+    public function redirectPathForRole(?string $role): string
+    {
+        return match ($role) {
+            User::ROLE_KASIR => route('sales.create'),
+            User::ROLE_STAFF_KITCHEN => route('damages.index'),
+            User::ROLE_SUPERVISOR, User::ROLE_OWNER => route('dashboard'),
+            default => route('login'),
+        };
     }
 }

@@ -8,13 +8,27 @@ use Symfony\Component\HttpFoundation\Response;
 
 class RoleMiddleware
 {
-
     public function handle(Request $request, Closure $next, string ...$roles): Response
     {
         $user = $request->user();
 
-        if (!$user || !$user->hasRole($roles)) {
-            abort(403, 'Anda tidak memiliki izin untuk mengakses halaman ini.');
+        if (! $user) {
+            return redirect()->route('login');
+        }
+
+        // Mendukung format role:owner,supervisor maupun role:owner|supervisor
+        $allowedRoles = [];
+        foreach ($roles as $roleGroup) {
+            foreach (preg_split('/[,|]/', $roleGroup) as $role) {
+                $trimmed = trim($role);
+                if ($trimmed !== '') {
+                    $allowedRoles[] = $trimmed;
+                }
+            }
+        }
+
+        if (! in_array($user->role, $allowedRoles, true)) {
+            abort(403, 'Anda tidak memiliki hak akses untuk halaman ini.');
         }
 
         return $next($request);

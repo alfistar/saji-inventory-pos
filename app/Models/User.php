@@ -14,16 +14,14 @@ class User extends Authenticatable
 
     public const ROLE_OWNER = 'owner';
     public const ROLE_SUPERVISOR = 'supervisor';
-    public const ROLE_LEADER = 'leader';
+    public const ROLE_STAFF_KITCHEN = 'staff_kitchen';
     public const ROLE_KASIR = 'kasir';
-    public const ROLE_STAFF = 'staff';
 
     public const ROLE_OPTIONS = [
         self::ROLE_OWNER => 'Owner',
         self::ROLE_SUPERVISOR => 'Supervisor',
-        self::ROLE_LEADER => 'Leader',
+        self::ROLE_STAFF_KITCHEN => 'Staf Kitchen',
         self::ROLE_KASIR => 'Kasir',
-        self::ROLE_STAFF => 'Staff',
     ];
 
     protected $fillable = [
@@ -35,7 +33,7 @@ class User extends Authenticatable
     ];
 
     protected $hidden = [
-        'password'
+        'password',
     ];
 
     protected function casts(): array

@@ -1,0 +1,172 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\User;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+
+class EmployeeController extends Controller
+{
+    private const ASSIGNABLE_ROLES = [
+        User::ROLE_SUPERVISOR => 'Supervisor',
+        User::ROLE_STAFF_KITCHEN => 'Staf Kitchen',
+        User::ROLE_KASIR => 'Kasir',
+    ];
+
+    public function index(Request $request): View
+    {
+        $query = User::whereIn('role', array_keys(self::ASSIGNABLE_ROLES));
+
+        if ($request->filled('search')) {$search = trim((string) $request->input('search'));$query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "\%{$search}%")
+                    ->orWhere('username', 'like', "%{$search}%");
+            });
+        }
+
+        if ($request->filled('role') && array_key_exists($request->input('role'), self::ASSIGNABLE_ROLES)) {
+            $query->where('role',$request->input('role'));
+        }
+
+        $employees = $query->orderBy('name')->paginate(10)->withQueryString();$waMessage = session('wa_message');
+
+        return view('employees.index', [
+            'employees' => $employees,
+            'roleOptions' => self::ASSIGNABLE_ROLES,
+            'waMessage' => $waMessage,
+        ]);
+    }
+
+    public function create(): View
+    {
+        return view('employees.create', [
+            'roleOptions' => self::ASSIGNABLE_ROLES,
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $validated =$request->validate([
+            'name' => ['required', 'string', 'max:100'],
+            'username' => ['required', 'string', 'max:50', 'alpha_dash', Rule::unique('users', 'username')],
+            'password' => ['required', 'string', 'min:6', 'max:100'],
+            'role' => ['required', 'string', Rule::in(array_keys(self::ASSIGNABLE_ROLES))],
+            'is_active' => ['nullable', 'boolean'],
+        ]);
+
+        $username = trim($validated['username']);
+        $plainPassword =$validated['password'];
+        $role =$validated['role'];
+        $isActive =$request->boolean('is_active', true);
+
+        User::create([
+            'name' => trim($validated['name']),
+            'username' => $username,
+            'password' => Hash::make($plainPassword),
+            'role' => $role,
+            'is_active' => $isActive,
+        ]);
+
+        $waText =$this->buildWaMessage(
+            name: trim($validated['name']),
+            username: $username,
+            password: $plainPassword,
+            roleLabel: self::ASSIGNABLE_ROLES[$role] ?? $role,
+            isActive: $isActive
+        );
+
+        return redirect()
+            ->route('employees.index')
+            ->with('success', 'Akun karyawan berhasil dibuat. Silakan salin format pesan WhatsApp di bawah.')
+            ->with('wa_message', $waText);
+    }
+
+    public function edit(User $employee): View
+    {
+        abort_unless(in_array($employee->role, array_keys(self::ASSIGNABLE_ROLES), true), 404);
+
+        return view('employees.edit', [
+            'employee' => $employee,
+            'roleOptions' => self::ASSIGNABLE_ROLES,
+        ]);
+    }
+
+    public function update(Request $request, User$employee): RedirectResponse
+    {
+        abort_unless(in_array($employee->role, array_keys(self::ASSIGNABLE_ROLES), true), 404);
+
+        $validated =$request->validate([
+            'name' => ['required', 'string', 'max:100'],
+            'username' => ['required', 'string', 'max:50', 'alpha_dash', Rule::unique('users', 'username')->ignore($employee->id)],
+            'password' => ['nullable', 'string', 'min:6', 'max:100'],
+            'role' => ['required', 'string', Rule::in(array_keys(self::ASSIGNABLE_ROLES))],
+            'is_active' => ['nullable', 'boolean'],
+        ]);
+
+        $username = trim($validated['username']);$role = $validated['role'];$isActive = $request->boolean('is_active', true);$plainPassword = !empty($validated['password']) ?$validated['password'] : null;
+
+        $payload = [
+            'name' => trim($validated['name']),
+            'username' => $username,
+            'role' => $role,
+            'is_active' => $isActive,
+        ];
+
+        if ($plainPassword !== null) {
+            $payload['password'] = Hash::make($plainPassword);
+        }
+
+        $employee->update($payload);
+
+        $waText =$this->buildWaMessage(
+            name: trim($validated['name']),
+            username: $username,
+            password: $plainPassword ?? '(password lama tidak diubah)',
+            roleLabel: self::ASSIGNABLE_ROLES[$role] ?? $role,
+            isActive: $isActive
+        );
+
+        return redirect()
+            ->route('employees.index')
+            ->with('success', 'Data & akun karyawan berhasil diperbarui.')
+            ->with('wa_message', $waText);
+    }
+
+    public function destroy(Request $request, User$employee): RedirectResponse
+    {
+        abort_unless(in_array($employee->role, array_keys(self::ASSIGNABLE_ROLES), true), 404);
+
+        if ($request->user()?->id ===$employee->id) {
+            return back()->with('error', 'Akun yang sedang dipakai login tidak dapat dihapus.');
+        }
+
+        $employee->delete();
+
+        return redirect()
+            ->route('employees.index')
+            ->with('success', 'Data karyawan berhasil dihapus.');
+    }
+
+    private function buildWaMessage(
+        string $name,
+        string $username,
+        string $password,
+        string $roleLabel,
+        bool $isActive
+    ): string {
+        $statusText =$isActive ? 'Aktif' : 'Nonaktif';
+
+        return implode("\n", [
+            'Halo ' . $name . ',',
+            'Akun operasional SAJI kamu sudah disiapkan:',
+            '- Peran : ' . $roleLabel,
+            '- Username : ' . $username,
+            '- Password : ' . $password,
+            '- Status Akun : ' . $statusText,
+            'Silakan login langsung di perangkat/komputer operasional resto saat bertugas.',
+        ]);
+    }
+}

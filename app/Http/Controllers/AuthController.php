@@ -18,15 +18,15 @@ class AuthController extends Controller
 
     public function login(Request $request)
     {
-        $validated = $request->validate([
+        $validated =$request->validate([
             'username' => ['required', 'string'],
             'password' => ['required', 'string'],
         ]);
 
         $username = trim($validated['username']);
-        $user = User::where('username', $username)->first();
+        $user = User::where('username',$username)->first();
 
-        if (!$user || !Hash::check($validated['password'], $user->password)) {
+        if (!$user || !Hash::check($validated['password'],$user->password)) {
             return back()
                 ->withErrors(['username' => 'Username atau password tidak sesuai.'])
                 ->onlyInput('username');
@@ -34,22 +34,26 @@ class AuthController extends Controller
 
         if (!$user->is_active) {
             return back()
-                ->withErrors(['username' => 'Akun ini sedang nonaktif. Hubungi Supervisor/PIC.'])
+                ->withErrors(['username' => 'Akun ini sedang nonaktif. Hubungi Supervisor.'])
                 ->onlyInput('username');
         }
 
-        Auth::login($user);
-        $request->session()->regenerate();
+        Auth::login($user);$request->session()->regenerate();
 
-        return redirect()->intended(route('dashboard'));
+        $defaultRoute = match ($user->role) {
+            User::ROLE_KASIR => 'sales.create',
+            User::ROLE_STAFF_KITCHEN => 'damages.index',
+            default => 'dashboard',
+        };
+
+        return redirect()->intended(route($defaultRoute));
     }
 
     public function logout(Request $request): RedirectResponse
     {
         Auth::logout();
 
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
+        $request->session()->invalidate();$request->session()->regenerateToken();
 
         return redirect()->route('login');
     }

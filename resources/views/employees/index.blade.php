@@ -7,15 +7,12 @@
     <div class="card border-warning mb-3">
       <div class="card-body pt-3">
         <div class="d-flex justify-content-between align-items-center mb-2">
-          <h6 class="card-title mb-0 p-0">Format Pesan WhatsApp Akun Karyawan (Tanpa Link Login)</h6>
+          <h6 class="card-title mb-0 p-0">Format Pesan WhatsApp Akun Karyawan</h6>
           <button type="button" class="btn btn-sm btn-outline-primary" onclick="copyWaMessage()">
             <i class="bi bi-clipboard"></i> Salin Pesan
           </button>
         </div>
         <textarea id="waMessageBox" class="form-control font-monospace small" rows="7" readonly>{{ $waMessage }}</textarea>
-        <small class="text-muted d-block mt-1">
-          Akses dilakukan langsung melalui perangkat operasional resto (tidak menyertakan link login).
-        </small>
       </div>
     </div>
   @endif
@@ -71,7 +68,10 @@
                     <span class="badge bg-secondary">Nonaktif</span>
                   @endif
                 </td>
-                <td class="text-end">
+                <td class="text-end text-nowrap">
+                  <a href="{{ route('employees.wa-template', $employee) }}" class="btn btn-sm btn-outline-success">
+                    Format WA
+                  </a>
                   <a href="{{ route('employees.edit', $employee) }}" class="btn btn-sm btn-outline-warning">
                     Edit
                   </a>

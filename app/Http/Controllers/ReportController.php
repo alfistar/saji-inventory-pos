@@ -69,17 +69,15 @@ class ReportController extends Controller
             ->limit(30)
             ->get();
 
-        // $damagesCount = Schema::hasTable('damages')
-        //     ? Damage::whereBetween('created_at', [$start, $end])->count()
-        //     : 0;
+        $damagesCount = StockMovement::where('type', StockMovement::TYPE_DAMAGE)
+            ->whereBetween('occurred_at', [$start, $end])
+            ->count();
 
         $dailyClosings = DailyClosing::with('cashier')
             ->whereBetween('closing_date', [$dateFrom, $dateTo])
             ->orderByDesc('closing_date')
             ->orderByDesc('closed_at')
             ->get();
-
-        // $damagesCount = 0;
 
         return view('reports.index', compact(
             'dateFrom',
@@ -98,7 +96,7 @@ class ReportController extends Controller
             'lowStockItems',
             'recentMovements',
             'dailyClosings',
-            // 'damagesCount'
+            'damagesCount'
         ));
     }
 }

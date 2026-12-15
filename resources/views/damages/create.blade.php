@@ -10,7 +10,6 @@
       @csrf
       <div class="col-md-6">
         <label class="form-label">Barang <span class="text-danger">*</span></label>
-        <!-- Pilih barang yang mengalami rusak atau kedaluwarsa -->
         <select name="item_id" class="form-select @error('item_id') is-invalid @enderror" required>
           <option value="">Pilih barang</option>
           @foreach ($items as $item)

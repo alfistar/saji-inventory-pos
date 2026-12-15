@@ -118,22 +118,22 @@
   <!-- Ringkasan Angka -->
   <div class="kpi-grid-4">
     <div class="kpi-box">
-      <div class="small text-muted">Omzet Bersih (Lunas)</div>
+      <div class="small fw-semibold">Omzet Bersih (Lunas)</div>
       <div class="fs-6 fw-bold">Rp {{ number_format($salesTotal, 0, ',', '.') }}</div>
       <div class="small text-muted">{{ $salesCount }} nota &bull; Diskon Rp {{ number_format($discountTotal, 0, ',', '.') }}</div>
     </div>
     <div class="kpi-box">
-      <div class="small text-muted">Cash vs QRIS</div>
-      <div class="small fw-semibold">Cash: Rp {{ number_format($cashTotal, 0, ',', '.') }}</div>
+      <div class="small fw-semibold">Cash vs QRIS</div>
+      <div class="small text-muted">Cash: Rp {{ number_format($cashTotal, 0, ',', '.') }}</div>
       <div class="small text-muted">QRIS: Rp {{ number_format($qrisTotal, 0, ',', '.') }}</div>
     </div>
     <div class="kpi-box">
-      <div class="small text-muted">Stok Kritis &amp; Rusak</div>
-      <div class="fs-6 fw-bold">{{ $lowStockItems->count() }} Item Kritis</div>
+      <div class="small fw-semibold">Stok Kritis &amp; Rusak</div>
+      <div class="small text-muted">{{ $lowStockItems->count() }} Item Kritis</div>
       <div class="small text-muted">{{ $damagesCount ?? 0 }} catatan barang rusak/exp</div>
     </div>
     <div class="kpi-box">
-      <div class="small text-muted">Transaksi Batal / Void</div>
+      <div class="small fw-semibold">Transaksi Batal / Void</div>
       <div class="fs-6 fw-bold">{{ $cancelledCount }} Nota</div>
       <div class="small text-muted">Nilai: Rp {{ number_format($cancelledTotal, 0, ',', '.') }}</div>
     </div>

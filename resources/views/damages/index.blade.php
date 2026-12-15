@@ -4,6 +4,25 @@
 
 @section('content')
 <div class="row g-3">
+  @if (!empty($expiringItems) && $expiringItems->isNotEmpty())
+    <div class="col-12">
+      <div class="alert alert-warning mb-0">
+        <div class="fw-semibold mb-1">
+          <i class="bi bi-exclamation-circle"></i> Perhatian Bahan / Kemasan Mendekati atau Lewat Kedaluwarsa (&le; 7 hari)
+        </div>
+        <ul class="mb-0 small">
+          @foreach ($expiringItems as $expItem)
+            <li>
+              <strong>{{ $expItem->name }}</strong>
+              — Exp: <strong>{{ optional($expItem->expired_at)->format('d/m/Y') }}</strong>
+              (Stok: {{ rtrim(rtrim(number_format((float) $expItem->stock, 2, ',', '.'), '0'), ',') }} {{ $expItem->unit }})
+            </li>
+          @endforeach
+        </ul>
+      </div>
+    </div>
+  @endif
+
   <div class="col-12">
     <div class="card">
       <div class="card-body pt-4">
@@ -12,7 +31,6 @@
             <h5 class="card-title p-0 m-0">Riwayat Barang Rusak / Kedaluwarsa</h5>
             <small class="text-muted">Catatan pengurangan stok akibat kerusakan atau kedaluwarsa.</small>
           </div>
-          <!-- Tombol tambah catatan barang rusak/exp -->
           <a href="{{ route('damages.create') }}" class="btn btn-brand btn-sm">
             <i class="bi bi-plus-circle"></i> Catat Rusak / Exp
           </a>

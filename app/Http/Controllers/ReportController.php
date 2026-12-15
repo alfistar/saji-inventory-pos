@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\DailyClosing;
 // use App\Models\Damage;
 use App\Models\Item;
 use App\Models\Sale;
@@ -72,6 +73,14 @@ class ReportController extends Controller
         //     ? Damage::whereBetween('created_at', [$start, $end])->count()
         //     : 0;
 
+        $dailyClosings = DailyClosing::with('cashier')
+            ->whereBetween('closing_date', [$dateFrom, $dateTo])
+            ->orderByDesc('closing_date')
+            ->orderByDesc('closed_at')
+            ->get();
+
+        // $damagesCount = 0;
+
         return view('reports.index', compact(
             'dateFrom',
             'dateTo',
@@ -88,6 +97,7 @@ class ReportController extends Controller
             'items',
             'lowStockItems',
             'recentMovements',
+            'dailyClosings',
             // 'damagesCount'
         ));
     }

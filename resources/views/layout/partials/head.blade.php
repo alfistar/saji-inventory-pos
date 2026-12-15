@@ -2,7 +2,7 @@
   <meta charset="utf-8">
   <meta content="width=device-width, initial-scale=1.0" name="viewport">
 
-  <title>@yield('title', 'Dashboard') - SAJI</title>
+  <title>@yield('page_title', 'SAJI') - SAJI</title>
 
   <!-- Favicons -->
   <link href="{{ asset('assets/img/logo.png') }}" rel="icon">

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\DailyClosing;
 use App\Models\Item;
 use App\Models\Product;
 use App\Models\Sale;
@@ -340,7 +341,6 @@ class SaleController extends Controller
         $baseQuery = Sale::with(['cashier', 'items'])
             ->whereDate('sold_at', $date);
 
-        // Jika yang membuka adalah kasir, batasi ke transaksi milik kasir tersebut
         if ($user && $user->role === 'kasir') {
             $baseQuery->where('user_id', $user->id);
         }
@@ -373,12 +373,79 @@ class SaleController extends Controller
             ];
         }
 
+        $closingQuery = DailyClosing::with('cashier')
+            ->whereDate('closing_date', $date);
+
+        if ($user && $user->role === 'kasir') {
+            $closingQuery->where('user_id', $user->id);
+        }
+
+        $closing = $closingQuery->latest('closed_at')->first();
+
         return view('sales.daily-report', [
             'date' => $date,
             'sales' => $sales,
             'summary' => $summary,
             'paymentBreakdown' => $paymentBreakdown,
+            'closing' => $closing,
         ]);
+    }
+
+    public function closeDay(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'date' => ['required', 'date'],
+            'physical_cash' => ['nullable', 'numeric', 'min:0'],
+            'notes' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $user = $request->user();
+        $date = $validated['date'];
+
+        $salesQuery = Sale::whereDate('sold_at', $date);
+        if ($user && $user->role === 'kasir') {
+            $salesQuery->where('user_id', $user->id);
+        }
+
+        $sales = $salesQuery->get();
+        $paidSales = $sales->where('payment_status', Sale::STATUS_PAID);
+
+        $paidCount = $paidSales->count();
+        $unpaidCount = $sales->where('payment_status', Sale::STATUS_UNPAID)->count();
+        $cancelledCount = $sales->where('payment_status', Sale::STATUS_CANCELLED)->count();
+        $grossSales = round((float) $paidSales->sum('total_amount'), 2);
+        $cashTotal = round((float) $paidSales->where('payment_method', Sale::PAYMENT_CASH)->sum('total_amount'), 2);
+        $nonCashTotal = round((float) $paidSales->where('payment_method', '!=', Sale::PAYMENT_CASH)->sum('total_amount'), 2);
+
+        $physicalCash = isset($validated['physical_cash']) && $validated['physical_cash'] !== null
+            ? round((float) $validated['physical_cash'], 2)
+            : null;
+        $cashDiff = $physicalCash !== null
+            ? round($physicalCash - $cashTotal, 2)
+            : null;
+
+        DailyClosing::updateOrCreate(
+            [
+                'closing_date' => $date,
+                'user_id' => $user->id,
+            ],
+            [
+                'paid_transactions' => $paidCount,
+                'unpaid_transactions' => $unpaidCount,
+                'cancelled_transactions' => $cancelledCount,
+                'gross_sales' => $grossSales,
+                'cash_total' => $cashTotal,
+                'non_cash_total' => $nonCashTotal,
+                'physical_cash' => $physicalCash,
+                'cash_diff' => $cashDiff,
+                'notes' => $validated['notes'] ?? null,
+                'closed_at' => now(),
+            ]
+        );
+
+        return redirect()
+            ->route('sales.daily-report', ['date' => $date])
+            ->with('success', 'Tutup toko berhasil disimpan dan diteruskan ke Laporan Owner & Supervisor.');
     }
 
     private function restoreRecipeStock(Sale $sale, ?int $userId): void

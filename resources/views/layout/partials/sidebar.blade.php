@@ -1,4 +1,4 @@
-@php($role = Auth::user()?->role)
+@php $role = Auth::user()?->role; @endphp
 
 <aside id="sidebar" class="sidebar">
   <ul class="sidebar-nav" id="sidebar-nav">
@@ -65,9 +65,15 @@
     @if (in_array($role, ['kasir', 'supervisor'], true))
       <li class="nav-heading">Penjualan</li>
       <li class="nav-item">
-        <a class="nav-link {{ request()->routeIs('sales.*') ? 'active' : 'collapsed' }}" href="{{ route('sales.create') }}">
+        <a class="nav-link {{ request()->routeIs('sales.create') ? 'active' : 'collapsed' }}" href="{{ route('sales.create') }}">
           <i class="bi bi-cart-check"></i>
           <span>Transaksi Penjualan</span>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {{ request()->routeIs('sales.daily-report') ? 'active' : 'collapsed' }}" href="{{ route('sales.daily-report') }}">
+          <i class="bi bi-receipt-cutoff"></i>
+          <span>Rekap Harian</span>
         </a>
       </li>
     @endif

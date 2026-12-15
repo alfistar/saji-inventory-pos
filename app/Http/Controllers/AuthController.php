@@ -41,7 +41,13 @@ class AuthController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect()->intended(route('dashboard'));
+        $defaultRoute = match ($user->role) {
+            'kasir' => 'sales.create',
+            'staff_kitchen' => 'damages.index',
+            default => 'dashboard',
+        };
+
+        return redirect(route($defaultRoute));
     }
 
     public function logout(Request $request): RedirectResponse

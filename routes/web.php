@@ -66,10 +66,12 @@ Route::middleware('auth')->group(function () {
         Route::post('/damages', [DamageController::class, 'store'])->name('damages.store');
     });
 
+    
     // Transaksi penjualan (Kasir & Supervisor)
     Route::middleware('role:kasir,supervisor')->group(function () {
         Route::get('/sales', [SaleController::class, 'index'])->name('sales.index');
         Route::get('/sales/create', [SaleController::class, 'create'])->name('sales.create');
+        Route::get('/sales/daily-report', [SaleController::class, 'dailyReport'])->name('sales.daily-report');
         Route::post('/sales', [SaleController::class, 'store'])->name('sales.store');
         Route::get('/sales/{sale}', [SaleController::class, 'show'])->name('sales.show');
         Route::patch('/sales/{sale}/payment-status', [SaleController::class, 'updatePaymentStatus'])

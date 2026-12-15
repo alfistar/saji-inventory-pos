@@ -58,7 +58,7 @@
                     </div>
                   @endif
 
-                  <form action="{{ url('/login') }}" method="POST" class="row g-3 needs-validation" novalidate>
+                  <form action="{{ route('login.attempt') }}" method="POST" class="row g-3 needs-validation" novalidate>
                     @csrf
 
                     <div class="col-12">
@@ -72,20 +72,25 @@
                           class="form-control @error('username') is-invalid @enderror"
                           id="username"
                           placeholder="Masukkan username"
+                          autocomplete="username"
                           required
                           autofocus
                         >
-                        <div class="invalid-feedback">Masukkan username yang valid.</div>
+                        <div class="invalid-feedback">
+                          @error('username')
+                            {{ $message }}
+                          @else
+                            Masukkan username yang valid.
+                          @enderror
+                        </div>
                       </div>
                     </div>
 
                     <div class="col-12">
                       <label for="password" class="form-label">Password</label>
                       <div class="input-group has-validation">
-                        <!-- Ikon gembok di kiri menyamakan pola dengan ikon amplop pada email -->
                         <span class="input-group-text"><i class="bi bi-lock"></i></span>
 
-                        <!-- Input & tombol mata masuk ke dalam kolom input di kanan -->
                         <div class="password-wrapper">
                           <input
                             type="password"
@@ -93,6 +98,7 @@
                             class="form-control @error('password') is-invalid @enderror"
                             id="password"
                             placeholder="Masukkan password"
+                            autocomplete="current-password"
                             required
                           >
                           <button
@@ -106,7 +112,13 @@
                           </button>
                         </div>
 
-                        <div class="invalid-feedback">Masukkan password Anda.</div>
+                        <div class="invalid-feedback">
+                          @error('password')
+                            {{ $message }}
+                          @else
+                            Masukkan password Anda.
+                          @enderror
+                        </div>
                       </div>
                     </div>
 
@@ -149,11 +161,9 @@
 
       if (togglePasswordBtn && passwordInput && togglePasswordIcon) {
         togglePasswordBtn.addEventListener('click', function () {
-          // Tukar tipe input antara password dan text
           const isPassword = passwordInput.getAttribute('type') === 'password';
           passwordInput.setAttribute('type', isPassword ? 'text' : 'password');
 
-          // Perbarui ikon mata sesuai status password
           togglePasswordIcon.classList.toggle('bi-eye', !isPassword);
           togglePasswordIcon.classList.toggle('bi-eye-slash', isPassword);
         });

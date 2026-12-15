@@ -10,6 +10,7 @@ use App\Models\SaleItem;
 use App\Models\StockMovement;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -329,6 +330,54 @@ class SaleController extends Controller
         });
 
         return redirect()->route('sales.show', $sale)->with('success', 'Status / bukti transaksi diperbarui & dicatat di log.');
+    }
+
+    public function dailyReport(Request $request): View
+    {
+        $date = $request->input('date', now()->toDateString());
+        $user = $request->user();
+
+        $baseQuery = Sale::with(['cashier', 'items'])
+            ->whereDate('sold_at', $date);
+
+        if ($user && $user->role === 'kasir') {
+            $baseQuery->where('user_id', $user->id);
+        }
+
+        $sales = (clone $baseQuery)
+            ->orderByDesc('sold_at')
+            ->orderByDesc('id')
+            ->get();
+
+        $paidSales = $sales->where('payment_status', Sale::STATUS_PAID);
+
+        $summary = [
+            'total_transactions' => $sales->count(),
+            'paid_transactions' => $paidSales->count(),
+            'unpaid_transactions' => $sales->where('payment_status', Sale::STATUS_UNPAID)->count(),
+            'cancelled_transactions' => $sales->where('payment_status', Sale::STATUS_CANCELLED)->count(),
+            'gross_sales' => (float) $paidSales->sum('total_amount'),
+            'discount_total' => (float) $paidSales->sum('discount_amount'),
+            'cash_total' => (float) $paidSales->where('payment_method', Sale::PAYMENT_CASH)->sum('total_amount'),
+            'non_cash_total' => (float) $paidSales->where('payment_method', '!=', Sale::PAYMENT_CASH)->sum('total_amount'),
+        ];
+
+        $paymentBreakdown = [];
+        foreach (Sale::PAYMENT_OPTIONS as $code => $label) {
+            $rows = $paidSales->where('payment_method', $code);
+            $paymentBreakdown[$code] = [
+                'label' => $label,
+                'count' => $rows->count(),
+                'amount' => (float) $rows->sum('total_amount'),
+            ];
+        }
+
+        return view('sales.daily-report', [
+            'date' => $date,
+            'sales' => $sales,
+            'summary' => $summary,
+            'paymentBreakdown' => $paymentBreakdown,
+        ]);
     }
 
     private function restoreRecipeStock(Sale $sale, ?int $userId): void

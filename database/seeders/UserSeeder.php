@@ -10,6 +10,8 @@ class UserSeeder extends Seeder
 {
     public function run(): void
     {
+        User::whereIn('username', ['mayang_leader', 'zani_kitchen'])->delete();
+
         $users = [
             [
                 'name' => 'Owner Eyala',
@@ -18,27 +20,21 @@ class UserSeeder extends Seeder
                 'is_active' => true,
             ],
             [
-                'name' => 'Supervisor Admin',
+                'name' => 'Supervisor Rungkut',
                 'username' => 'spv_rungkut',
                 'role' => User::ROLE_SUPERVISOR,
                 'is_active' => true,
             ],
             [
-                'name' => 'Mayang',
-                'username' => 'mayang_leader',
-                'role' => User::ROLE_LEADER,
-                'is_active' => true,
-            ],
-            [
-                'name' => 'Rani Pratama',
-                'username' => 'rani_2',
-                'role' => User::ROLE_KASIR,
-                'is_active' => true,
-            ],
-            [
                 'name' => 'Ahmadzani',
-                'username' => 'zani_kitchen',
-                'role' => User::ROLE_STAFF,
+                'username' => 'kitchen_zani',
+                'role' => User::ROLE_STAFF_KITCHEN,
+                'is_active' => true,
+            ],
+            [
+                'name' => 'Mayang',
+                'username' => 'kasir_mayang',
+                'role' => User::ROLE_KASIR,
                 'is_active' => true,
             ],
         ];

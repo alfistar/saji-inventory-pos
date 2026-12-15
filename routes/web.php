@@ -2,8 +2,8 @@
 
 use App\Http\Controllers\AssetInventoryController;
 use App\Http\Controllers\AuthController;
-use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DamageController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\MaterialController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ReportController;
@@ -26,37 +26,53 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
-    // Dashboard dihubungkan ke data aktual
-    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    // Dashboard & Laporan (Owner & Supervisor)
+    Route::middleware('role:owner,supervisor')->group(function () {
+        Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+        Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+    });
 
-    Route::get('/app', function () {
-        return view('layout.app');
-    })->name('app');
+    // Lihat inventori & riwayat stok (Owner, Supervisor, Staf Kitchen)
+    Route::middleware('role:owner,supervisor,staff_kitchen')->group(function () {
+        Route::get('materials', [MaterialController::class, 'index'])->name('materials.index');
+        Route::get('assets-inventory', [AssetInventoryController::class, 'index'])->name('assets-inventory.index');
+        Route::get('/stock-movements', [StockMovementController::class, 'index'])->name('stock-movements.index');
+    });
 
-    Route::resource('materials', MaterialController::class);
-    Route::resource('assets-inventory', AssetInventoryController::class)
-        ->parameters(['assets-inventory' => 'asset']);
-    Route::resource('products', ProductController::class);
+    // Kelola master & transaksi stok (Supervisor)
+    Route::middleware('role:supervisor')->group(function () {
+        Route::get('materials/create', [MaterialController::class, 'create'])->name('materials.create');
+        Route::post('materials', [MaterialController::class, 'store'])->name('materials.store');
+        Route::get('materials/{material}/edit', [MaterialController::class, 'edit'])->name('materials.edit');
+        Route::put('materials/{material}', [MaterialController::class, 'update'])->name('materials.update');
+        Route::delete('materials/{material}', [MaterialController::class, 'destroy'])->name('materials.destroy');
 
-    Route::get('/stock-movements', [StockMovementController::class, 'index'])
-        ->name('stock-movements.index');
-    Route::get('/stock-movements/create', [StockMovementController::class, 'create'])
-        ->name('stock-movements.create');
-    Route::post('/stock-movements', [StockMovementController::class, 'store'])
-        ->name('stock-movements.store');
+        Route::get('assets-inventory/create', [AssetInventoryController::class, 'create'])->name('assets-inventory.create');
+        Route::post('assets-inventory', [AssetInventoryController::class, 'store'])->name('assets-inventory.store');
+        Route::get('assets-inventory/{asset}/edit', [AssetInventoryController::class, 'edit'])->name('assets-inventory.edit');
+        Route::put('assets-inventory/{asset}', [AssetInventoryController::class, 'update'])->name('assets-inventory.update');
+        Route::delete('assets-inventory/{asset}', [AssetInventoryController::class, 'destroy'])->name('assets-inventory.destroy');
 
-    Route::get('/damages', [DamageController::class, 'index'])->name('damages.index');
-    Route::get('/damages/create', [DamageController::class, 'create'])->name('damages.create');
-    Route::post('/damages', [DamageController::class, 'store'])->name('damages.store');
+        Route::resource('products', ProductController::class);
 
-    // Kasir penjualan, riwayat & detail nota
-    Route::get('/sales', [SaleController::class, 'index'])->name('sales.index');
-    Route::get('/sales/create', [SaleController::class, 'create'])->name('sales.create');
-    Route::post('/sales', [SaleController::class, 'store'])->name('sales.store');
-    Route::get('/sales/{sale}', [SaleController::class, 'show'])->name('sales.show');
-    Route::patch('/sales/{sale}/payment-status', [SaleController::class, 'updatePaymentStatus'])
-        ->name('sales.payment-status');
+        Route::get('/stock-movements/create', [StockMovementController::class, 'create'])->name('stock-movements.create');
+        Route::post('/stock-movements', [StockMovementController::class, 'store'])->name('stock-movements.store');
+    });
 
-    // Laporan stok & penjualan
-    Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+    // Barang rusak / kedaluwarsa (Supervisor & Staf Kitchen)
+    Route::middleware('role:supervisor,staff_kitchen')->group(function () {
+        Route::get('/damages', [DamageController::class, 'index'])->name('damages.index');
+        Route::get('/damages/create', [DamageController::class, 'create'])->name('damages.create');
+        Route::post('/damages', [DamageController::class, 'store'])->name('damages.store');
+    });
+
+    // Transaksi penjualan (Kasir & Supervisor)
+    Route::middleware('role:kasir,supervisor')->group(function () {
+        Route::get('/sales', [SaleController::class, 'index'])->name('sales.index');
+        Route::get('/sales/create', [SaleController::class, 'create'])->name('sales.create');
+        Route::post('/sales', [SaleController::class, 'store'])->name('sales.store');
+        Route::get('/sales/{sale}', [SaleController::class, 'show'])->name('sales.show');
+        Route::patch('/sales/{sale}/payment-status', [SaleController::class, 'updatePaymentStatus'])
+            ->name('sales.payment-status');
+    });
 });

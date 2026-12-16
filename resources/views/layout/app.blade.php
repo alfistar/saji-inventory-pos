@@ -8,6 +8,19 @@
   @include('layout.partials.header')
   @include('layout.partials.sidebar')
 
+  <style>
+    main svg,
+    .section.dashboard svg,
+    .pagination svg,
+    nav[aria-label="Pagination Navigation"] svg {
+      width: 1em !important;
+      height: 1em !important;
+      max-width: 20px !important;
+      max-height: 20px !important;
+      vertical-align: -0.125em;
+    }
+  </style>
+
   <main id="main" class="main">
 
     <div class="pagetitle">

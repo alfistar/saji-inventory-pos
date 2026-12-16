@@ -72,13 +72,13 @@ class StockMovementController extends Controller
             'quantity' => ['required', 'numeric', 'min:0.01'],
             'occurred_at' => ['nullable', 'date'],
             'notes' => ['nullable', 'string', 'max:500'],
-            'evidence' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'evidence' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
         ]);
 
         $evidencePath = null;
 
-        if ($request->hasFile('evidence')) {
-            $evidencePath = $request->file('evidence')->store('damages', 'public');
+        if ($validated['type'] === StockMovement::TYPE_IN && $request->hasFile('evidence')) {
+            $evidencePath = $request->file('evidence')->store('stock-evidence', 'public');
         }
 
         try {

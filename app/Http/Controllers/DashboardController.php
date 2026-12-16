@@ -13,6 +13,13 @@ class DashboardController extends Controller
     {
         $totalItems = Item::count();
         $lowStockCount = Item::whereColumn('stock', '<=', 'min_stock')->count();
+
+        $criticalStockItems = Item::whereColumn('stock', '<=', 'min_stock')
+            ->orderByRaw('CASE WHEN stock <= 0 THEN 0 ELSE 1 END')
+            ->orderBy('name')
+            ->get();
+        $criticalStockCount = $criticalStockItems->count();
+
         $damageTodayCount = StockMovement::where('type', StockMovement::TYPE_DAMAGE)
             ->whereDate('occurred_at', today())
             ->count();
@@ -41,6 +48,8 @@ class DashboardController extends Controller
         return view('dashboard', compact(
             'totalItems',
             'lowStockCount',
+            'criticalStockItems',
+            'criticalStockCount',
             'damageTodayCount',
             'todaySalesTotal',
             'trendLabels',

@@ -47,6 +47,8 @@
           $allowStockMovement = $canAccess(['supervisor']);
           $allowReports = $canAccess(['owner', 'supervisor']);
           $hasQuickActions = $allowSales || $allowMaterials || $allowStockMovement || $allowReports;
+          $criticalStockItems = $criticalStockItems ?? collect();
+          $criticalStockCount = $criticalStockCount ?? $criticalStockItems->count();
         @endphp
 
         <div class="row g-3">
@@ -178,6 +180,67 @@
                 <div style="height: 280px;">
                   <canvas id="itemCompositionChart"></canvas>
                 </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Daftar Barang Habis & Stok Minimum -->
+          <div class="col-12">
+            <div class="card">
+              <div class="card-body pt-3">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                  <div>
+                    <h5 class="card-title p-0 m-0">Daftar Barang Habis &amp; Stok Minimum <span>| Aktual</span></h5>
+                    <small class="text-muted">Barang yang stoknya habis atau menyentuh batas minimum dan perlu segera restok.</small>
+                  </div>
+                  <span class="badge bg-warning text-dark">{{ $criticalStockCount }} Barang Perlu Perhatian</span>
+                </div>
+
+                @if ($criticalStockItems->isEmpty())
+                  <div class="alert alert-success py-2 px-3 mb-0 small">
+                    Semua barang inventori berada di atas batas stok minimum.
+                  </div>
+                @else
+                  <div class="table-responsive">
+                    <table class="table table-sm table-hover align-middle mb-0">
+                      <thead>
+                        <tr>
+                          <th>#</th>
+                          <th>Nama Barang</th>
+                          <th>Jenis</th>
+                          <th>Kategori</th>
+                          <th>Stok</th>
+                          <th>Min. Stok</th>
+                          <th>Status</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @foreach ($criticalStockItems as $idx => $critItem)
+                          @php
+                            $isOut = (float) $critItem->stock <= 0;
+                            $stockFmt = rtrim(rtrim(number_format((float) $critItem->stock, 2, '.', ''), '0'), '.') . ($critItem->unit ? ' ' . $critItem->unit : '');
+                            $minFmt = rtrim(rtrim(number_format((float) $critItem->min_stock, 2, '.', ''), '0'), '.') . ($critItem->unit ? ' ' . $critItem->unit : '');
+                          @endphp
+                          <tr>
+                            <td>{{ $idx + 1 }}</td>
+                            <td class="fw-semibold">{{ $critItem->name }}</td>
+                            <td><span class="badge bg-light text-dark border">{{ $critItem->type_label ?? ucfirst((string) $critItem->type) }}</span></td>
+                            <td>{{ $critItem->category ?? '-' }}</td>
+                            <td class="fw-semibold">{{ $stockFmt }}</td>
+                            <td>{{ $minFmt }}</td>
+                            <td>
+                              @if ($isOut)
+                                <span class="badge bg-danger">Habis</span>
+                              @else
+                                <span class="badge bg-warning text-dark">Stok Minimum</span>
+                              @endif
+                            </td>
+                          </tr>
+                        @endforeach
+                      </tbody>
+                    </table>
+                  </div>
+                @endif
               </div>
             </div>
           </div>

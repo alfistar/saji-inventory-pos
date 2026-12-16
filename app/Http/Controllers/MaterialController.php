@@ -31,9 +31,13 @@ class MaterialController extends Controller
             $query->where('type', $request->input('type'));
         }
 
-        if ($request->input('stock_status') === 'low') {
-            $query->whereColumn('stock', '<=', 'min_stock');
-        } elseif ($request->input('stock_status') === 'safe') {
+        $stockStatus = $request->input('stock_status');
+        if ($stockStatus === 'out') {
+            $query->where('stock', '<=', 0);
+        } elseif ($stockStatus === 'low') {
+            $query->where('stock', '>', 0)
+                ->whereColumn('stock', '<=', 'min_stock');
+        } elseif ($stockStatus === 'safe') {
             $query->whereColumn('stock', '>', 'min_stock');
         }
 

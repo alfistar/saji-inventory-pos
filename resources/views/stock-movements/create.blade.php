@@ -27,7 +27,7 @@
           </div>
         @endif
 
-        <form action="{{ route('stock-movements.store') }}" method="POST" class="row g-3">
+        <form action="{{ route('stock-movements.store') }}" method="POST" enctype="multipart/form-data" class="row g-3">
           @csrf
 
           <div class="col-md-6">
@@ -114,6 +114,21 @@
             @enderror
           </div>
 
+          <div class="col-12" id="evidenceFieldGroup">
+            <label for="evidence" class="form-label">Foto Bukti Barang Masuk (Opsional)</label>
+            <input
+              type="file"
+              name="evidence"
+              id="evidence"
+              accept="image/jpg,image/jpeg,image/png,image/webp"
+              class="form-control @error('evidence') is-invalid @enderror"
+            >
+            <small class="text-muted">Opsional untuk Barang Masuk (JPG, PNG, WEBP, maks. 4 MB).</small>
+            @error('evidence')
+              <div class="invalid-feedback">{{ $message }}</div>
+            @enderror
+          </div>
+
           <div class="col-12">
             <label for="notes" class="form-label">Keterangan / Catatan</label>
             <textarea
@@ -149,6 +164,8 @@
     const unitBadge = document.getElementById('unitBadge');
     const quantityHint = document.getElementById('quantityHint');
     const quantityLabel = document.getElementById('quantityLabel');
+    const evidenceGroup = document.getElementById('evidenceFieldGroup');
+    const evidenceInput = document.getElementById('evidence');
 
     function syncInfo() {
       const opt = itemSelect.options[itemSelect.selectedIndex];
@@ -162,6 +179,17 @@
         quantityLabel.innerHTML = 'Stok Baru (Hasil Penyesuaian) <span class="text-danger">*</span>';
       } else {
         quantityLabel.innerHTML = 'Jumlah <span class="text-danger">*</span>';
+      }
+
+      const isStockIn = typeSelect.value === 'in';
+      if (evidenceGroup) {
+        evidenceGroup.classList.toggle('d-none', !isStockIn);
+      }
+      if (evidenceInput) {
+        evidenceInput.disabled = !isStockIn;
+        if (!isStockIn) {
+          evidenceInput.value = '';
+        }
       }
 
       if (hasItem) {

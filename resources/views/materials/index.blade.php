@@ -45,7 +45,8 @@
           <div class="col-md-3">
             <select name="stock_status" class="form-select">
               <option value="">Semua Status Stok</option>
-              <option value="low" {{ request('stock_status') === 'low' ? 'selected' : '' }}>Stok Minimum / Habis</option>
+              <option value="out" {{ request('stock_status') === 'out' ? 'selected' : '' }}>Habis (Stok 0)</option>
+              <option value="low" {{ request('stock_status') === 'low' ? 'selected' : '' }}>Stok Minimum</option>
               <option value="safe" {{ request('stock_status') === 'safe' ? 'selected' : '' }}>Stok Aman</option>
             </select>
           </div>

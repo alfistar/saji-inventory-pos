@@ -70,6 +70,7 @@
                 <th>Jumlah</th>
                 <th>Stok Awal</th>
                 <th>Stok Akhir</th>
+                <th>Bukti</th>
                 <th>Keterangan</th>
                 <th>Petugas</th>
               </tr>
@@ -101,12 +102,21 @@
                   <td class="fw-semibold">{{ $fmt($mv->quantity) }}</td>
                   <td>{{ $fmt($mv->stock_before) }}</td>
                   <td class="fw-semibold">{{ $fmt($mv->stock_after) }}</td>
+                  <td>
+                    @if (!empty($mv->evidence_path))
+                      <a href="{{ asset('storage/' . $mv->evidence_path) }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary py-0 px-2">
+                        <i class="bi bi-image"></i> Foto
+                      </a>
+                    @else
+                      <span class="text-muted small">-</span>
+                    @endif
+                  </td>
                   <td>{{ $mv->notes ?? '-' }}</td>
                   <td>{{ $mv->user?->name ?? '-' }}</td>
                 </tr>
               @empty
                 <tr>
-                  <td colspan="9" class="text-center text-muted py-4">Belum ada riwayat mutasi stok.</td>
+                  <td colspan="10" class="text-center text-muted py-4">Belum ada riwayat mutasi stok.</td>
                 </tr>
               @endforelse
             </tbody>

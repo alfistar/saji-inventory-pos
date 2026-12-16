@@ -49,14 +49,15 @@ Route::middleware('auth')->group(function () {
         Route::resource('employees', EmployeeController::class)->except(['index', 'show']);
     });
 
-    // Data Inventori: lihat untuk Owner, Supervisor, Staf Kitchen; kelola untuk Supervisor
+    // Data Inventori: lihat untuk Owner, Supervisor, Staf Kitchen
     Route::middleware('role:owner,supervisor,staff_kitchen')->group(function () {
         Route::get('materials', [MaterialController::class, 'index'])->name('materials.index');
         Route::get('assets-inventory', [AssetInventoryController::class, 'index'])->name('assets-inventory.index');
         Route::get('/stock-movements', [StockMovementController::class, 'index'])->name('stock-movements.index');
     });
 
-    Route::middleware('role:supervisor')->group(function () {
+    // Kelola Inventori & Mutasi Stok: Supervisor & Staf Kitchen
+    Route::middleware('role:supervisor,staff_kitchen')->group(function () {
         Route::get('materials/create', [MaterialController::class, 'create'])->name('materials.create');
         Route::post('materials', [MaterialController::class, 'store'])->name('materials.store');
         Route::get('materials/{material}/edit', [MaterialController::class, 'edit'])->name('materials.edit');
@@ -69,10 +70,13 @@ Route::middleware('auth')->group(function () {
         Route::put('assets-inventory/{asset}', [AssetInventoryController::class, 'update'])->name('assets-inventory.update');
         Route::delete('assets-inventory/{asset}', [AssetInventoryController::class, 'destroy'])->name('assets-inventory.destroy');
 
-        Route::resource('products', ProductController::class);
-
         Route::get('/stock-movements/create', [StockMovementController::class, 'create'])->name('stock-movements.create');
         Route::post('/stock-movements', [StockMovementController::class, 'store'])->name('stock-movements.store');
+    });
+
+    // Master Produk / Menu: khusus Supervisor
+    Route::middleware('role:supervisor')->group(function () {
+        Route::resource('products', ProductController::class);
     });
 
     // Barang Rusak / Kedaluwarsa (Supervisor & Staf Kitchen)

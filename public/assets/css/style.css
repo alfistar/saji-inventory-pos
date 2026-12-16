@@ -388,8 +388,12 @@ h6 {
 }
 
 .logo img {
-  max-height: 28px;
-  margin-right: 8px;
+  max-height: 52px;
+  max-width: 210px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  margin-right: 8;
 }
 
 .logo span {

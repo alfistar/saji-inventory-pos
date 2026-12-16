@@ -46,6 +46,10 @@ class SaleController extends Controller
             $query->where('payment_status', $request->input('payment_status'));
         }
 
+        if ($request->filled('fulfillment_status') && array_key_exists($request->input('fulfillment_status'), Sale::FULFILLMENT_OPTIONS)) {
+            $query->where('fulfillment_status', $request->input('fulfillment_status'));
+        }
+
         if ($request->filled('date_from')) {
             $query->whereDate('sold_at', '>=', $request->input('date_from'));
         }
@@ -71,8 +75,26 @@ class SaleController extends Controller
             ->orderBy('name')
             ->get();
 
+        $categories = $products
+            ->pluck('category')
+            ->filter(fn ($cat) => filled($cat))
+            ->unique()
+            ->values();
+
+        $productStockMeta = $products->mapWithKeys(function (Product $product) {
+            return [
+                $product->id => [
+                    'available' => $product->isAvailableForSale(),
+                    'max_portions' => (int) $product->maxAvailablePortions(),
+                    'reason' => $product->unavailableReason(),
+                ],
+            ];
+        });
+
         return view('sales.create', [
             'products' => $products,
+            'categories' => $categories,
+            'productStockMeta' => $productStockMeta,
             'channelOptions' => Sale::CHANNEL_OPTIONS,
             'paymentOptions' => Sale::PAYMENT_OPTIONS,
             'statusOptions' => Sale::STATUS_OPTIONS,
@@ -95,6 +117,7 @@ class SaleController extends Controller
             'lines' => ['required', 'array', 'min:1'],
             'lines.*.product_id' => ['nullable', 'integer', Rule::exists('products', 'id')],
             'lines.*.quantity' => ['nullable', 'integer', 'min:1'],
+            'lines.*.notes' => ['nullable', 'string', 'max:200'],
         ]);
 
         $selectedLines = collect($validated['lines'])
@@ -137,9 +160,13 @@ class SaleController extends Controller
                 $subtotal = round($unitPrice * $qty, 2);
                 $subtotalAmount += $subtotal;
 
+                $baseName = $product->displayNameForChannel($validated['channel']);
+                $lineNote = trim((string) ($line['notes'] ?? ''));
+                $displayName = $lineNote !== '' ? "{$baseName} [Catatan: {$lineNote}]" : $baseName;
+
                 $detailRows[] = [
                     'product' => $product,
-                    'display_name' => $product->displayNameForChannel($validated['channel']),
+                    'display_name' => $displayName,
                     'quantity' => $qty,
                     'unit_price' => $unitPrice,
                     'subtotal' => $subtotal,
@@ -331,6 +358,27 @@ class SaleController extends Controller
         });
 
         return redirect()->route('sales.show', $sale)->with('success', 'Status / bukti transaksi diperbarui & dicatat di log.');
+    }
+
+    public function updateFulfillmentStatus(Request $request, Sale $sale): RedirectResponse
+    {
+        $role = $request->user()?->role;
+        if (!in_array($role, ['kasir', 'staff_kitchen', 'supervisor', 'owner'], true)) {
+            abort(403, 'Anda tidak memiliki akses mengubah status pesanan.');
+        }
+
+        $validated = $request->validate([
+            'fulfillment_status' => ['required', 'string', Rule::in(array_keys(Sale::FULFILLMENT_OPTIONS))],
+        ]);
+
+        $sale->update([
+            'fulfillment_status' => $validated['fulfillment_status'],
+            'fulfillment_updated_at' => now(),
+        ]);
+
+        $label = Sale::FULFILLMENT_OPTIONS[$validated['fulfillment_status']] ?? $validated['fulfillment_status'];
+
+        return back()->with('success', "Status pesanan {$sale->invoice_number} diubah menjadi {$label}.");
     }
 
     public function dailyReport(Request $request): View

@@ -82,9 +82,15 @@ Route::middleware('auth')->group(function () {
         Route::post('/damages', [DamageController::class, 'store'])->name('damages.store');
     });
 
+    // Daftar pesanan & update status kesiapan (Kasir, Staff Kitchen, Supervisor, Owner)
+    Route::middleware('role:kasir,staff_kitchen,supervisor,owner')->group(function () {
+        Route::get('/sales', [SaleController::class, 'index'])->name('sales.index');
+        Route::patch('/sales/{sale}/fulfillment-status', [SaleController::class, 'updateFulfillmentStatus'])
+            ->name('sales.fulfillment-status');
+    });
+
     // Transaksi penjualan & Rekap Harian (Kasir & Supervisor)
     Route::middleware('role:kasir,supervisor')->group(function () {
-        Route::get('/sales', [SaleController::class, 'index'])->name('sales.index');
         Route::get('/sales/create', [SaleController::class, 'create'])->name('sales.create');
         Route::get('/sales/daily-report', [SaleController::class, 'dailyReport'])->name('sales.daily-report');
         Route::post('/sales/daily-report/close', [SaleController::class, 'closeDay'])->name('sales.daily-report.close');

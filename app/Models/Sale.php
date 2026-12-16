@@ -62,6 +62,16 @@ class Sale extends Model
         self::STATUS_COMPENSATED => 'Kompensasi',
     ];
 
+    public const FULFILLMENT_CHECKER = 'checker';
+    public const FULFILLMENT_READY = 'ready';
+    public const FULFILLMENT_COMPLETED = 'completed';
+
+    public const FULFILLMENT_OPTIONS = [
+        self::FULFILLMENT_CHECKER => 'Di Checker',
+        self::FULFILLMENT_READY => 'Siap',
+        self::FULFILLMENT_COMPLETED => 'Selesai',
+    ];
+
     protected $fillable = [
         'invoice_number',
         'user_id',
@@ -71,6 +81,8 @@ class Sale extends Model
         'payment_method',
         'payment_proof',
         'payment_status',
+        'fulfillment_status',
+        'fulfillment_updated_at',
         'total_amount',
         'discount_amount',
         'paid_amount',
@@ -86,6 +98,7 @@ class Sale extends Model
             'discount_amount' => 'decimal:2',
             'paid_amount' => 'decimal:2',
             'change_amount' => 'decimal:2',
+            'fulfillment_updated_at' => 'datetime',
             'sold_at' => 'datetime',
         ];
     }
@@ -118,5 +131,21 @@ class Sale extends Model
     public function getPaymentStatusLabelAttribute(): string
     {
         return self::STATUS_OPTIONS[$this->payment_status] ?? ucfirst((string) $this->payment_status);
+    }
+
+    public function getFulfillmentStatusLabelAttribute(): string
+    {
+        $key = (string) ($this->fulfillment_status ?? self::FULFILLMENT_CHECKER);
+
+        return self::FULFILLMENT_OPTIONS[$key] ?? self::FULFILLMENT_OPTIONS[self::FULFILLMENT_CHECKER];
+    }
+
+    public function getFulfillmentBadgeClassAttribute(): string
+    {
+        return match ($this->fulfillment_status ?? self::FULFILLMENT_CHECKER) {
+            self::FULFILLMENT_READY => 'bg-info text-dark',
+            self::FULFILLMENT_COMPLETED => 'bg-success',
+            default => 'bg-warning text-dark',
+        };
     }
 }

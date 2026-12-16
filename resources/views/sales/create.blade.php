@@ -1,7 +1,7 @@
 {{-- resources/views/sales/create.blade.php --}}
 @extends('layout.app')
 
-@section('page_title', 'Kasir Penjualan')
+@section('page_title', 'Transaksi Penjualan')
 
 @section('content')
 <div class="card">
@@ -91,12 +91,20 @@
         </div>
       </div>
 
+      <!-- Peringatan Bahan Kurang / Habis Langsung di Kasir -->
+      <div class="col-12">
+        <div id="posIngredientWarningBox" class="alert alert-danger d-none py-2 px-3 mb-0 small" role="alert">
+          <div class="fw-semibold mb-1"><i class="bi bi-exclamation-triangle-fill"></i> Peringatan Stok Bahan Menu:</div>
+          <ul id="posIngredientWarningList" class="mb-0 ps-3"></ul>
+        </div>
+      </div>
+
       <div class="col-12">
         <hr>
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
           <div>
             <h6 class="fw-semibold m-0">Daftar Pesanan Menu (Bisa &gt;4 item)</h6>
-            <small class="text-muted">Ketik nama atau SKU menu untuk memfilter pilihan menu di baris tersebut.</small>
+            <small class="text-muted">Pilih kategori per baris atau ketik nama / kode / kategori menu; bisa tambah catatan di bawah menu.</small>
           </div>
           <button type="button" class="btn btn-sm btn-outline-primary" id="btnAddOrderLine">
             <i class="bi bi-plus-circle"></i> + Tambah Baris Menu
@@ -105,50 +113,66 @@
 
         <div id="orderLinesContainer" class="d-flex flex-column gap-2">
           @for ($i = 0; $i < 5; $i++)
-            <div class="row g-2 align-items-center pos-order-row" data-row="{{ $i }}">
-              <div class="col-md-3">
-                <input
-                  type="text"
-                  class="form-control pos-menu-search"
-                  placeholder="Ketik SKU / nama menu..."
-                  autocomplete="off"
-                >
+            @php
+              $oldProdId = old("lines.$i.product_id");
+              $oldProd = $oldProdId ? $products->firstWhere('id', (int) $oldProdId) : null;
+              $oldLabel = $oldProd
+                ? (($oldProd->sku ? $oldProd->sku . ' - ' : '') . $oldProd->name . ($oldProd->category ? ' [' . $oldProd->category . ']' : '') . ' - Rp ' . number_format((float) $oldProd->price, 0, ',', '.'))
+                : '';
+            @endphp
+            <div class="pos-order-row border rounded p-2 bg-white" data-row="{{ $i }}">
+              <div class="row g-2 align-items-center">
+                <div class="col-md-3">
+                  <select class="form-select pos-row-category" aria-label="Kategori baris {{ $i + 1 }}">
+                    <option value="">Semua Kategori</option>
+                    @foreach ($categories ?? collect() as $category)
+                      <option value="{{ $category }}">{{ $category }}</option>
+                    @endforeach
+                  </select>
+                </div>
+                <div class="col-md-6 position-relative">
+                  <input type="hidden" name="lines[{{ $i }}][product_id]" class="pos-product-id" value="{{ $oldProdId }}">
+                  <input
+                    type="text"
+                    class="form-control pos-menu-picker"
+                    value="{{ $oldLabel }}"
+                    placeholder="Ketik nama, kode, atau kategori menu..."
+                    autocomplete="off"
+                  >
+                  <div class="list-group shadow-sm pos-suggestion-box d-none" style="position: absolute; left: 8px; right: 8px; top: 100%; z-index: 1040; max-height: 240px; overflow-y: auto;"></div>
+                </div>
+                <div class="col-md-2">
+                  <input
+                    type="number"
+                    min="1"
+                    name="lines[{{ $i }}][quantity]"
+                    value="{{ old("lines.$i.quantity", $i === 0 ? 1 : '') }}"
+                    class="form-control pos-qty-input"
+                    data-row="{{ $i }}"
+                    placeholder="Jumlah porsi"
+                  >
+                </div>
+                <div class="col-md-1 text-end">
+                  @if ($i > 0)
+                    <button type="button" class="btn btn-sm btn-outline-danger btn-remove-line" title="Hapus baris">
+                      <i class="bi bi-x-lg"></i>
+                    </button>
+                  @endif
+                </div>
               </div>
-              <div class="col-md-6">
-                <select name="lines[{{ $i }}][product_id]" class="form-select pos-product-select" data-row="{{ $i }}">
-                  <option value="">-- Pilih Menu --</option>
-                  @foreach ($products as $prod)
-                    @php
-                      $labelText = ($prod->sku ? $prod->sku . ' - ' : '') . $prod->name . ($prod->online_name ? ' (Online: ' . $prod->online_name . ')' : '') . ' - Rp ' . number_format((float) $prod->price, 0, ',', '.');
-                    @endphp
-                    <option
-                      value="{{ $prod->id }}"
-                      data-price="{{ (float) $prod->price }}"
-                      data-search="{{ strtolower(($prod->sku ?? '') . ' ' . $prod->name . ' ' . ($prod->online_name ?? '')) }}"
-                      {{ (string) old("lines.$i.product_id") === (string) $prod->id ? 'selected' : '' }}
-                    >
-                      {{ $labelText }}
-                    </option>
-                  @endforeach
-                </select>
-              </div>
-              <div class="col-md-2">
-                <input
-                  type="number"
-                  min="1"
-                  name="lines[{{ $i }}][quantity]"
-                  value="{{ old("lines.$i.quantity", $i === 0 ? 1 : '') }}"
-                  class="form-control pos-qty-input"
-                  data-row="{{ $i }}"
-                  placeholder="Jumlah porsi"
-                >
-              </div>
-              <div class="col-md-1 text-end">
-                @if ($i > 0)
-                  <button type="button" class="btn btn-sm btn-outline-danger btn-remove-line" title="Hapus baris">
-                    <i class="bi bi-x-lg"></i>
-                  </button>
-                @endif
+              <div class="row g-2 align-items-center mt-1">
+                <div class="col-md-9">
+                  <input
+                    type="text"
+                    name="lines[{{ $i }}][notes]"
+                    value="{{ old("lines.$i.notes") }}"
+                    class="form-control form-control-sm pos-line-note"
+                    placeholder="Catatan menu (opsional, misal: Saus Blackpepper / Less ice)"
+                  >
+                </div>
+                <div class="col-md-3">
+                  <div class="pos-row-stock-note small text-muted"></div>
+                </div>
               </div>
             </div>
           @endfor
@@ -189,6 +213,43 @@
 @push('scripts')
 <script>
   document.addEventListener('DOMContentLoaded', function () {
+    const catalog = [
+      @foreach ($products as $prod)
+        @php
+          $meta = $productStockMeta[$prod->id] ?? ['available' => true, 'max_portions' => 999999, 'reason' => null];
+          $maxP = (int) ($meta['max_portions'] ?? 999999);
+          $stockTag = $maxP <= 0 ? ' [HABIS]' : ($maxP < 999999 ? " [Max {$maxP} porsi]" : '');
+          $catLabel = $prod->category ? ' [' . $prod->category . ']' : '';
+          $labelText = ($prod->sku ? $prod->sku . ' - ' : '')
+            . $prod->name
+            . $catLabel
+            . ($prod->online_name ? ' (Online: ' . $prod->online_name . ')' : '')
+            . $stockTag
+            . ' - Rp ' . number_format((float) $prod->price, 0, ',', '.');
+          $searchHaystack = strtolower(implode(' ', array_filter([
+            $prod->sku ?? '',
+            $prod->name ?? '',
+            $prod->online_name ?? '',
+            $prod->category ?? '',
+          ])));
+        @endphp
+        {
+          id: @json((string) $prod->id),
+          name: @json($prod->name),
+          category: @json($prod->category ?? ''),
+          price: @json((float) $prod->price),
+          maxPortions: @json($maxP),
+          available: @json(!empty($meta['available'])),
+          reason: @json($meta['reason'] ?? 'Stok bahan tidak cukup'),
+          label: @json($labelText),
+          search: @json($searchHaystack)
+        },
+      @endforeach
+    ];
+
+    const categoryOptionsHtml = `<option value="">Semua Kategori</option>@foreach ($categories ?? collect() as $category)<option value="{{ e($category) }}">{{ e($category) }}</option>@endforeach`;
+    const catalogById = Object.fromEntries(catalog.map(item => [item.id, item]));
+
     const container = document.getElementById('orderLinesContainer');
     const addLineBtn = document.getElementById('btnAddOrderLine');
     const methodSelect = document.getElementById('paymentMethod');
@@ -200,49 +261,159 @@
     const changeDisplay = document.getElementById('changeDisplay');
     const qrisBanner = document.getElementById('qrisInfoBanner');
     const qrisTotalPreview = document.getElementById('qrisTotalPreview');
+    const warningBox = document.getElementById('posIngredientWarningBox');
+    const warningList = document.getElementById('posIngredientWarningList');
 
-    const productOptionsHtml = `@foreach ($products as $prod)@php $labelText = ($prod->sku ? $prod->sku . ' - ' : '') . $prod->name . ($prod->online_name ? ' (Online: ' . $prod->online_name . ')' : '') . ' - Rp ' . number_format((float) $prod->price, 0, ',', '.'); @endphp<option value="{{ $prod->id }}" data-price="{{ (float) $prod->price }}" data-search="{{ strtolower(($prod->sku ?? '') . ' ' . $prod->name . ' ' . ($prod->online_name ?? '')) }}">{{ $labelText }}</option>@endforeach`;
     let lineIndex = container.querySelectorAll('.pos-order-row').length;
 
     function formatRp(num) {
       return 'Rp ' + Math.round(num).toLocaleString('id-ID');
     }
 
-    function filterRowOptions(rowEl) {
-      const searchEl = rowEl.querySelector('.pos-menu-search');
-      const selEl = rowEl.querySelector('.pos-product-select');
-      if (!selEl) return;
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
 
-      const q = (searchEl?.value || '').trim().toLowerCase();
-      let firstMatch = null;
+    function getFilteredCatalog(rowEl, queryText) {
+      const q = (queryText || '').trim().toLowerCase();
+      const selectedCat = rowEl.querySelector('.pos-row-category')?.value || '';
 
-      Array.from(selEl.options).forEach((opt, idx) => {
-        if (idx === 0) {
-          opt.disabled = false;
-          opt.hidden = false;
-          return;
+      return catalog.filter(item => {
+        const matchCat = !selectedCat || item.category === selectedCat;
+        const matchText = !q || item.search.includes(q) || item.label.toLowerCase().includes(q);
+        return matchCat && matchText;
+      });
+    }
+
+    function renderSuggestions(rowEl, openBox = true) {
+      const hiddenId = rowEl.querySelector('.pos-product-id');
+      const pickerInput = rowEl.querySelector('.pos-menu-picker');
+      const boxEl = rowEl.querySelector('.pos-suggestion-box');
+      if (!boxEl || !pickerInput || !hiddenId) return;
+
+      const currentItem = hiddenId.value ? catalogById[hiddenId.value] : null;
+      if (currentItem && pickerInput.value.trim() !== currentItem.label) {
+        hiddenId.value = '';
+      }
+
+      const matches = getFilteredCatalog(rowEl, pickerInput.value);
+
+      if (!openBox) {
+        boxEl.classList.add('d-none');
+        return;
+      }
+
+      if (matches.length === 0) {
+        boxEl.innerHTML = `<div class="list-group-item small text-muted">Menu tidak ditemukan pada kategori/kata kunci ini.</div>`;
+        boxEl.classList.remove('d-none');
+        return;
+      }
+
+      boxEl.innerHTML = matches.map(item => {
+        const badge = !item.available || item.maxPortions <= 0
+          ? `<span class="badge bg-danger ms-1">Habis</span>`
+          : (item.maxPortions < 999999
+              ? `<span class="badge bg-info text-dark ms-1">Max ${item.maxPortions}</span>`
+              : '');
+        return `
+          <button type="button" class="list-group-item list-group-item-action py-2 px-3 small d-flex justify-content-between align-items-center" data-id="${escapeHtml(item.id)}">
+            <span>${escapeHtml(item.label)}</span>
+            ${badge}
+          </button>
+        `;
+      }).join('');
+
+      boxEl.classList.remove('d-none');
+    }
+
+    function closeAllSuggestionBoxes(exceptRow = null) {
+      container.querySelectorAll('.pos-order-row').forEach(rowEl => {
+        if (exceptRow && rowEl === exceptRow) return;
+        rowEl.querySelector('.pos-suggestion-box')?.classList.add('d-none');
+      });
+    }
+
+    function evaluateStockWarnings() {
+      const rows = Array.from(container.querySelectorAll('.pos-order-row'));
+      const qtyByProduct = {};
+
+      rows.forEach(rowEl => {
+        const prodId = rowEl.querySelector('.pos-product-id')?.value;
+        const qty = parseInt(rowEl.querySelector('.pos-qty-input')?.value || '0', 10);
+        if (prodId && qty > 0) {
+          qtyByProduct[prodId] = (qtyByProduct[prodId] || 0) + qty;
         }
-        const hay = opt.dataset.search || opt.textContent.toLowerCase();
-        const isMatch = !q || hay.includes(q);
-        opt.hidden = !isMatch;
-        opt.disabled = !isMatch;
-        if (isMatch && !firstMatch) firstMatch = opt;
       });
 
-      if (q && firstMatch && (!selEl.value || selEl.selectedOptions[0]?.disabled)) {
-        selEl.value = firstMatch.value;
+      const warnings = [];
+
+      rows.forEach(rowEl => {
+        const prodId = rowEl.querySelector('.pos-product-id')?.value;
+        const qtyEl = rowEl.querySelector('.pos-qty-input');
+        const noteEl = rowEl.querySelector('.pos-row-stock-note');
+        const item = prodId ? catalogById[prodId] : null;
+
+        if (!noteEl) return;
+
+        if (!item) {
+          noteEl.textContent = '';
+          noteEl.className = 'pos-row-stock-note small text-muted';
+          return;
+        }
+
+        const rowQty = parseInt(qtyEl?.value || '0', 10);
+        const totalQtyForProd = qtyByProduct[prodId] || 0;
+
+        if (!item.available || item.maxPortions <= 0) {
+          const msg = `${item.name}: HABIS — ${item.reason}.`;
+          noteEl.textContent = msg;
+          noteEl.className = 'pos-row-stock-note small text-danger fw-semibold';
+          warnings.push(msg);
+          return;
+        }
+
+        if (item.maxPortions < 999999) {
+          if (rowQty > 0 && totalQtyForProd > item.maxPortions) {
+            const msg = `${item.name}: Pesanan ${totalQtyForProd} porsi melebihi stok bahan (maksimal ${item.maxPortions} porsi).`;
+            noteEl.textContent = msg;
+            noteEl.className = 'pos-row-stock-note small text-danger fw-semibold';
+            warnings.push(msg);
+          } else {
+            noteEl.textContent = `Stok bahan cukup: maksimal ${item.maxPortions} porsi.`;
+            noteEl.className = 'pos-row-stock-note small text-success';
+          }
+        } else {
+          noteEl.textContent = '';
+          noteEl.className = 'pos-row-stock-note small text-muted';
+        }
+      });
+
+      const uniqueWarnings = [...new Set(warnings)];
+      if (warningBox && warningList) {
+        if (uniqueWarnings.length > 0) {
+          warningList.innerHTML = uniqueWarnings.map(w => `<li>${escapeHtml(w)}</li>`).join('');
+          warningBox.classList.remove('d-none');
+        } else {
+          warningList.innerHTML = '';
+          warningBox.classList.add('d-none');
+        }
       }
-      recalculate();
     }
 
     function recalculate() {
       let subtotal = 0;
       container.querySelectorAll('.pos-order-row').forEach(rowEl => {
-        const sel = rowEl.querySelector('.pos-product-select');
+        const prodId = rowEl.querySelector('.pos-product-id')?.value;
         const qtyEl = rowEl.querySelector('.pos-qty-input');
-        const price = parseFloat(sel?.selectedOptions?.[0]?.dataset?.price || 0);
+        const item = prodId ? catalogById[prodId] : null;
         const qty = parseFloat(qtyEl?.value || 0);
-        if (sel?.value && qty > 0) subtotal += price * qty;
+        if (item && qty > 0) {
+          subtotal += item.price * qty;
+        }
       });
 
       const discount = Math.max(0, parseFloat(discountInput?.value || 0));
@@ -264,44 +435,127 @@
 
       totalDisplay.value = formatRp(total);
       changeDisplay.value = formatRp(change);
+      evaluateStockWarnings();
     }
 
     function bindRow(rowEl) {
-      rowEl.querySelector('.pos-menu-search')?.addEventListener('input', () => filterRowOptions(rowEl));
-      rowEl.querySelector('.pos-product-select')?.addEventListener('change', recalculate);
-      rowEl.querySelector('.pos-qty-input')?.addEventListener('input', recalculate);
+      const catSelect = rowEl.querySelector('.pos-row-category');
+      const pickerInput = rowEl.querySelector('.pos-menu-picker');
+      const hiddenId = rowEl.querySelector('.pos-product-id');
+      const boxEl = rowEl.querySelector('.pos-suggestion-box');
+      const qtyEl = rowEl.querySelector('.pos-qty-input');
+
+      catSelect?.addEventListener('change', () => {
+        const selectedCat = catSelect.value;
+        const currentItem = hiddenId?.value ? catalogById[hiddenId.value] : null;
+
+        if (currentItem && selectedCat && currentItem.category !== selectedCat) {
+          hiddenId.value = '';
+          pickerInput.value = '';
+        }
+
+        closeAllSuggestionBoxes(rowEl);
+        renderSuggestions(rowEl, true);
+        recalculate();
+      });
+
+      pickerInput?.addEventListener('focus', () => {
+        closeAllSuggestionBoxes(rowEl);
+        renderSuggestions(rowEl, true);
+      });
+
+      pickerInput?.addEventListener('input', () => {
+        renderSuggestions(rowEl, true);
+        recalculate();
+      });
+
+      boxEl?.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-id]');
+        if (!btn) return;
+        const chosen = catalogById[btn.dataset.id];
+        if (!chosen) return;
+
+        hiddenId.value = chosen.id;
+        pickerInput.value = chosen.label;
+        if (catSelect && chosen.category && !catSelect.value) {
+          catSelect.value = chosen.category;
+        }
+        if (!qtyEl.value || parseInt(qtyEl.value, 10) < 1) {
+          qtyEl.value = 1;
+        }
+        boxEl.classList.add('d-none');
+        recalculate();
+      });
+
+      qtyEl?.addEventListener('input', recalculate);
+
       rowEl.querySelector('.btn-remove-line')?.addEventListener('click', () => {
         rowEl.remove();
         recalculate();
       });
     }
 
+    document.addEventListener('click', function (e) {
+      if (!e.target.closest('.pos-order-row')) {
+        closeAllSuggestionBoxes();
+      }
+    });
+
     addLineBtn.addEventListener('click', function () {
       const idx = lineIndex++;
       const rowEl = document.createElement('div');
-      rowEl.className = 'row g-2 align-items-center pos-order-row';
+      rowEl.className = 'pos-order-row border rounded p-2 bg-white';
       rowEl.dataset.row = idx;
       rowEl.innerHTML = `
-        <div class="col-md-3">
-          <input type="text" class="form-control pos-menu-search" placeholder="Ketik SKU / nama menu..." autocomplete="off">
+        <div class="row g-2 align-items-center">
+          <div class="col-md-3">
+            <select class="form-select pos-row-category" aria-label="Kategori baris ${idx + 1}">
+              ${categoryOptionsHtml}
+            </select>
+          </div>
+          <div class="col-md-6 position-relative">
+            <input type="hidden" name="lines[${idx}][product_id]" class="pos-product-id" value="">
+            <input
+              type="text"
+              class="form-control pos-menu-picker"
+              placeholder="Ketik nama, kode, atau kategori menu..."
+              autocomplete="off"
+            >
+            <div class="list-group shadow-sm pos-suggestion-box d-none" style="position: absolute; left: 8px; right: 8px; top: 100%; z-index: 1040; max-height: 240px; overflow-y: auto;"></div>
+          </div>
+          <div class="col-md-2">
+            <input
+              type="number"
+              min="1"
+              name="lines[${idx}][quantity]"
+              class="form-control pos-qty-input"
+              data-row="${idx}"
+              placeholder="Jumlah porsi"
+            >
+          </div>
+          <div class="col-md-1 text-end">
+            <button type="button" class="btn btn-sm btn-outline-danger btn-remove-line" title="Hapus baris">
+              <i class="bi bi-x-lg"></i>
+            </button>
+          </div>
         </div>
-        <div class="col-md-6">
-          <select name="lines[${idx}][product_id]" class="form-select pos-product-select" data-row="${idx}">
-            <option value="">-- Pilih Menu --</option>${productOptionsHtml}
-          </select>
-        </div>
-        <div class="col-md-2">
-          <input type="number" min="1" name="lines[${idx}][quantity]" class="form-control pos-qty-input" data-row="${idx}" placeholder="Jumlah porsi">
-        </div>
-        <div class="col-md-1 text-end">
-          <button type="button" class="btn btn-sm btn-outline-danger btn-remove-line" title="Hapus baris">
-            <i class="bi bi-x-lg"></i>
-          </button>
+        <div class="row g-2 align-items-center mt-1">
+          <div class="col-md-9">
+            <input
+              type="text"
+              name="lines[${idx}][notes]"
+              class="form-control form-control-sm pos-line-note"
+              placeholder="Catatan menu (opsional, misal: Saus Blackpepper / Less ice)"
+            >
+          </div>
+          <div class="col-md-3">
+            <div class="pos-row-stock-note small text-muted"></div>
+          </div>
         </div>
       `;
       container.appendChild(rowEl);
       bindRow(rowEl);
-      rowEl.querySelector('.pos-menu-search')?.focus();
+      rowEl.querySelector('.pos-row-category')?.focus();
     });
 
     container.querySelectorAll('.pos-order-row').forEach(bindRow);

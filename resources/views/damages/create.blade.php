@@ -8,26 +8,65 @@
     <h5 class="card-title p-0 mb-3">Form Barang Rusak / Kedaluwarsa</h5>
     <form action="{{ route('damages.store') }}" method="POST" enctype="multipart/form-data" class="row g-3">
       @csrf
-      <div class="col-md-6">
+
+      @php
+        $categories = $items->pluck('category')->filter()->unique()->values();
+      @endphp
+
+      <div class="col-md-4">
+        <label class="form-label">Kategori</label>
+        <select id="damageCategoryFilter" name="category" class="form-select">
+          <option value="">Semua kategori</option>
+          @foreach ($categories as $category)
+            <option value="{{ $category }}" {{ old('category') === $category ? 'selected' : '' }}>
+              {{ $category }}
+            </option>
+          @endforeach
+        </select>
+      </div>
+
+      <div class="col-md-8">
         <label class="form-label">Barang <span class="text-danger">*</span></label>
-        <select name="item_id" class="form-select @error('item_id') is-invalid @enderror" required>
-          <option value="">Pilih barang</option>
+        <select id="damageItemSelect" name="item_id" class="form-select @error('item_id') is-invalid @enderror" required>
+          <option value="" data-category="" data-stock="0" data-unit="">Pilih barang</option>
           @foreach ($items as $item)
-            <option value="{{ $item->id }}" {{ old('item_id') == $item->id ? 'selected' : '' }}>
-              {{ $item->name }} (Stok: {{ $item->stock }} {{ $item->unit }})
+            <option
+              value="{{ $item->id }}"
+              data-category="{{ $item->category ?? '' }}"
+              data-stock="{{ $item->stock }}"
+              data-unit="{{ $item->unit }}"
+              {{ old('item_id') == $item->id ? 'selected' : '' }}
+            >
+              {{ $item->name }}@if(!empty($item->category)) [{{ $item->category }}]@endif (Sisa: {{ $item->stock }} {{ $item->unit }})
             </option>
           @endforeach
         </select>
         @error('item_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
       </div>
 
-      <div class="col-md-3">
+      <div class="col-md-6">
         <label class="form-label">Jumlah <span class="text-danger">*</span></label>
-        <input type="number" step="0.01" min="0.01" name="quantity" value="{{ old('quantity') }}" class="form-control @error('quantity') is-invalid @enderror" required>
-        @error('quantity')<div class="invalid-feedback">{{ $message }}</div>@enderror
+        <div class="input-group">
+          <input
+            type="number"
+            step="0.01"
+            min="0.01"
+            id="damageQuantityInput"
+            name="quantity"
+            value="{{ old('quantity') }}"
+            class="form-control @error('quantity') is-invalid @enderror"
+            required
+          >
+          <span id="damageUnitAddon" class="input-group-text">-</span>
+        </div>
+        <div id="damageStockInfo" class="form-text text-muted">
+          Sisa stok tersedia: <strong id="availableStockText">-</strong> <span id="availableUnitText"></span>
+          <span id="remainingAfterText" class="ms-1"></span>
+        </div>
+        @error('quantity')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
       </div>
 
-      <div class="col-md-3">
+      <div class="col-md-6">
         <label class="form-label">Tanggal Kejadian</label>
         <input type="datetime-local" name="occurred_at" value="{{ old('occurred_at', now()->format('Y-m-d\TH:i')) }}" class="form-control">
       </div>
@@ -83,6 +122,85 @@
 @push('scripts')
 <script>
   document.addEventListener('DOMContentLoaded', function () {
+    const categoryFilter = document.getElementById('damageCategoryFilter');
+    const itemSelect = document.getElementById('damageItemSelect');
+    const quantityInput = document.getElementById('damageQuantityInput');
+    const unitAddon = document.getElementById('damageUnitAddon');
+    const availableStockText = document.getElementById('availableStockText');
+    const availableUnitText = document.getElementById('availableUnitText');
+    const remainingAfterText = document.getElementById('remainingAfterText');
+
+    function updateStockAndUnitInfo() {
+      const selectedOpt = itemSelect && itemSelect.selectedIndex >= 0
+        ? itemSelect.options[itemSelect.selectedIndex]
+        : null;
+
+      if (!selectedOpt || !selectedOpt.value) {
+        if (unitAddon) unitAddon.textContent = '-';
+        if (availableStockText) availableStockText.textContent = '-';
+        if (availableUnitText) availableUnitText.textContent = '';
+        if (remainingAfterText) {
+          remainingAfterText.textContent = '';
+          remainingAfterText.className = 'ms-1';
+        }
+        return;
+      }
+
+      const stock = parseFloat(selectedOpt.getAttribute('data-stock') || '0');
+      const unit = selectedOpt.getAttribute('data-unit') || '';
+      const qty = parseFloat(quantityInput?.value || '0');
+
+      if (unitAddon) unitAddon.textContent = unit || '-';
+      if (availableStockText) availableStockText.textContent = Number.isFinite(stock) ? stock : 0;
+      if (availableUnitText) availableUnitText.textContent = unit;
+
+      if (remainingAfterText) {
+        if (Number.isFinite(qty) && qty > 0 && Number.isFinite(stock)) {
+          const sisa = +(stock - qty).toFixed(2);
+          if (sisa < 0) {
+            remainingAfterText.textContent = `(Melebihi sisa stok! Kekurangan ${Math.abs(sisa)} ${unit})`;
+            remainingAfterText.className = 'ms-1 text-danger fw-semibold';
+          } else {
+            remainingAfterText.textContent = `• Sisa setelah potong: ${sisa} ${unit}`;
+            remainingAfterText.className = 'ms-1 text-success';
+          }
+        } else {
+          remainingAfterText.textContent = '';
+          remainingAfterText.className = 'ms-1';
+        }
+      }
+    }
+
+    function syncItemsByCategory() {
+      if (!categoryFilter || !itemSelect) return;
+      const selectedCat = categoryFilter.value;
+      const options = Array.from(itemSelect.options);
+
+      options.forEach((opt, idx) => {
+        if (idx === 0) return;
+        const itemCat = opt.getAttribute('data-category') || '';
+        const visible = !selectedCat || itemCat === selectedCat;
+        opt.hidden = !visible;
+        opt.disabled = !visible;
+      });
+
+      if (itemSelect.selectedIndex > 0) {
+        const currentOpt = itemSelect.options[itemSelect.selectedIndex];
+        if (currentOpt.disabled) {
+          itemSelect.value = '';
+        }
+      }
+
+      updateStockAndUnitInfo();
+    }
+
+    categoryFilter?.addEventListener('change', syncItemsByCategory);
+    itemSelect?.addEventListener('change', updateStockAndUnitInfo);
+    quantityInput?.addEventListener('input', updateStockAndUnitInfo);
+
+    syncItemsByCategory();
+    updateStockAndUnitInfo();
+
     const evidenceInput = document.getElementById('evidenceInput');
     const toggleCameraBtn = document.getElementById('toggleCameraBtn');
     const closeCameraBtn = document.getElementById('closeCameraBtn');

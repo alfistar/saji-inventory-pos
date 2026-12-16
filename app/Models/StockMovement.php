@@ -32,6 +32,7 @@ class StockMovement extends Model
         'stock_before',
         'stock_after',
         'notes',
+        'evidence_path',
         'occurred_at',
     ];
 

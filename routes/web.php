@@ -38,11 +38,15 @@ Route::middleware('auth')->group(function () {
     // Dashboard bisa dilihat semua peran yang terautentikasi; menu & aksi non-akses tampil disabled
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
-    // Data Karyawan & Akun (khusus Supervisor)
+    // Data Karyawan & Akun: lihat untuk Supervisor & Owner (read-only); kelola penuh khusus Supervisor
+    Route::middleware('role:supervisor,owner')->group(function () {
+        Route::get('employees', [EmployeeController::class, 'index'])->name('employees.index');
+    });
+
     Route::middleware('role:supervisor')->group(function () {
         Route::get('employees/{employee}/wa-template', [EmployeeController::class, 'waTemplate'])
             ->name('employees.wa-template');
-        Route::resource('employees', EmployeeController::class)->except(['show']);
+        Route::resource('employees', EmployeeController::class)->except(['index', 'show']);
     });
 
     // Data Inventori: lihat untuk Owner, Supervisor, Staf Kitchen; kelola untuk Supervisor

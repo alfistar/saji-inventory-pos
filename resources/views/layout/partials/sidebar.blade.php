@@ -2,7 +2,7 @@
   $role = Auth::user()?->role;
   $can = fn (array $roles): bool => $role !== null && in_array($role, $roles, true);
 
-  $allowEmp = $can(['supervisor']);
+  $allowEmp = $can(['supervisor', 'owner']);
   $allowMatView = $can(['owner', 'supervisor', 'staff_kitchen']);
   $allowAssetView = $can(['owner', 'supervisor', 'staff_kitchen']);
   $allowProducts = $can(['supervisor']);

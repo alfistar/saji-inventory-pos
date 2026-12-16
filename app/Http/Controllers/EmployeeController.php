@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -34,12 +35,14 @@ class EmployeeController extends Controller
         }
 
         $employees = $query->orderBy('name')->paginate(10)->withQueryString();
-        $waMessage = session('wa_message');
-        $waEmployee = session('wa_employee');
+        $canManageEmployees = Auth::user()?->role === User::ROLE_SUPERVISOR;
+        $waMessage = $canManageEmployees ? session('wa_message') : null;
+        $waEmployee = $canManageEmployees ? session('wa_employee') : null;
 
         return view('employees.index', [
             'employees' => $employees,
             'roleOptions' => self::ASSIGNABLE_ROLES,
+            'canManageEmployees' => $canManageEmployees,
             'waMessage' => $waMessage,
             'waEmployee' => $waEmployee,
         ]);
@@ -47,6 +50,8 @@ class EmployeeController extends Controller
 
     public function create(): View
     {
+        $this->ensureSupervisor();
+
         return view('employees.create', [
             'roleOptions' => self::ASSIGNABLE_ROLES,
         ]);
@@ -54,6 +59,8 @@ class EmployeeController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        $this->ensureSupervisor();
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:100'],
             'username' => ['required', 'string', 'max:50', 'alpha_dash', Rule::unique('users', 'username')],
@@ -93,6 +100,7 @@ class EmployeeController extends Controller
 
     public function edit(User $employee): View
     {
+        $this->ensureSupervisor();
         abort_unless(in_array($employee->role, array_keys(self::ASSIGNABLE_ROLES), true), 404);
 
         return view('employees.edit', [
@@ -103,6 +111,7 @@ class EmployeeController extends Controller
 
     public function update(Request $request, User $employee): RedirectResponse
     {
+        $this->ensureSupervisor();
         abort_unless(in_array($employee->role, array_keys(self::ASSIGNABLE_ROLES), true), 404);
 
         $validated = $request->validate([
@@ -149,6 +158,7 @@ class EmployeeController extends Controller
 
     public function waTemplate(User $employee): RedirectResponse
     {
+        $this->ensureSupervisor();
         abort_unless(in_array($employee->role, array_keys(self::ASSIGNABLE_ROLES), true), 404);
 
         $waText = $this->buildWaMessage(
@@ -167,9 +177,10 @@ class EmployeeController extends Controller
 
     public function destroy(Request $request, User $employee): RedirectResponse
     {
+        $this->ensureSupervisor();
         abort_unless(in_array($employee->role, array_keys(self::ASSIGNABLE_ROLES), true), 404);
 
-        if ($request->user()?->id === $employee->id) {
+        if (Auth::id() === $employee->id) {
             return back()->with('error', 'Akun yang sedang dipakai login tidak dapat dihapus.');
         }
 
@@ -178,6 +189,13 @@ class EmployeeController extends Controller
         return redirect()
             ->route('employees.index')
             ->with('success', 'Data karyawan berhasil dihapus.');
+    }
+
+    private function ensureSupervisor(): void
+    {
+        if (Auth::user()?->role !== User::ROLE_SUPERVISOR) {
+            abort(403, 'Akses kelola data karyawan hanya untuk Supervisor.');
+        }
     }
 
     private function buildWaMessage(

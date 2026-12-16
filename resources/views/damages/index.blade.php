@@ -31,6 +31,7 @@
             <h5 class="card-title p-0 m-0">Riwayat Barang Rusak / Kedaluwarsa</h5>
             <small class="text-muted">Catatan pengurangan stok akibat kerusakan atau kedaluwarsa.</small>
           </div>
+          <!-- Tombol tambah catatan barang rusak/exp -->
           <a href="{{ route('damages.create') }}" class="btn btn-brand btn-sm">
             <i class="bi bi-plus-circle"></i> Catat Rusak / Exp
           </a>
@@ -55,6 +56,7 @@
                 <th>Jumlah</th>
                 <th>Stok Sebelum</th>
                 <th>Stok Sesudah</th>
+                <th>Bukti</th>
                 <th>Keterangan</th>
                 <th>Petugas</th>
               </tr>
@@ -67,12 +69,21 @@
                   <td class="text-danger fw-semibold">-{{ $row->quantity }} {{ $row->item->unit ?? '' }}</td>
                   <td>{{ $row->stock_before }}</td>
                   <td>{{ $row->stock_after }}</td>
+                  <td>
+                    @if (!empty($row->evidence_path))
+                      <a href="{{ Storage::disk('public')->url($row->evidence_path) }}" target="_blank" rel="noopener noreferrer" class="d-inline-block">
+                        <img src="{{ Storage::disk('public')->url($row->evidence_path) }}" alt="Bukti {{ $row->item->name ?? 'Barang' }}" style="width: 48px; height: 48px; object-fit: cover;" class="rounded border">
+                      </a>
+                    @else
+                      <span class="text-muted small">-</span>
+                    @endif
+                  </td>
                   <td>{{ $row->notes }}</td>
                   <td>{{ $row->user->name ?? '-' }}</td>
                 </tr>
               @empty
                 <tr>
-                  <td colspan="7" class="text-center text-muted py-4">Belum ada catatan barang rusak atau kedaluwarsa.</td>
+                  <td colspan="8" class="text-center text-muted py-4">Belum ada catatan barang rusak atau kedaluwarsa.</td>
                 </tr>
               @endforelse
             </tbody>

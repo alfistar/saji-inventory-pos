@@ -7,9 +7,11 @@ use App\Models\StockMovement;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use Throwable;
 
 class StockMovementController extends Controller
 {
@@ -70,47 +72,62 @@ class StockMovementController extends Controller
             'quantity' => ['required', 'numeric', 'min:0.01'],
             'occurred_at' => ['nullable', 'date'],
             'notes' => ['nullable', 'string', 'max:500'],
+            'evidence' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ]);
 
-        DB::transaction(function () use ($validated, $request) {
-            /** @var Item $item */
-            $item = Item::lockForUpdate()->findOrFail($validated['item_id']);
+        $evidencePath = null;
 
-            $stockBefore = (float) $item->stock;
-            $qty = (float) $validated['quantity'];
-            $type = $validated['type'];
+        if ($request->hasFile('evidence')) {
+            $evidencePath = $request->file('evidence')->store('damages', 'public');
+        }
 
-            if ($type === StockMovement::TYPE_IN) {
-                $stockAfter = $stockBefore + $qty;
-            } elseif (in_array($type, [StockMovement::TYPE_OUT, StockMovement::TYPE_USAGE, StockMovement::TYPE_DAMAGE], true)) {
-                if ($stockBefore < $qty) {
-                    throw ValidationException::withMessages([
-                        'quantity' => "Stok tidak mencukupi. Stok {$item->name} saat ini {$stockBefore} {$item->unit}.",
-                    ]);
+        try {
+            DB::transaction(function () use ($validated, $request, $evidencePath) {
+                /** @var Item $item */
+                $item = Item::lockForUpdate()->findOrFail($validated['item_id']);
+
+                $stockBefore = (float) $item->stock;
+                $qty = (float) $validated['quantity'];
+                $type = $validated['type'];
+
+                if ($type === StockMovement::TYPE_IN) {
+                    $stockAfter = $stockBefore + $qty;
+                } elseif (in_array($type, [StockMovement::TYPE_OUT, StockMovement::TYPE_USAGE, StockMovement::TYPE_DAMAGE], true)) {
+                    if ($stockBefore < $qty) {
+                        throw ValidationException::withMessages([
+                            'quantity' => "Stok tidak mencukupi. Stok {$item->name} saat ini {$stockBefore} {$item->unit}.",
+                        ]);
+                    }
+                    $stockAfter = $stockBefore - $qty;
+                } else {
+                    // adjustment: set stok langsung ke nilai quantity yang diinput
+                    $stockAfter = $qty;
                 }
-                $stockAfter = $stockBefore - $qty;
-            } else {
-                // adjustment: set stok langsung ke nilai quantity yang diinput
-                $stockAfter = $qty;
+
+                $stockAfter = round($stockAfter, 2);
+
+                $item->update([
+                    'stock' => $stockAfter,
+                ]);
+
+                StockMovement::create([
+                    'item_id' => $item->id,
+                    'user_id' => $request->user()?->id,
+                    'type' => $type,
+                    'quantity' => round($qty, 2),
+                    'stock_before' => round($stockBefore, 2),
+                    'stock_after' => $stockAfter,
+                    'notes' => $validated['notes'] ?? null,
+                    'evidence_path' => $evidencePath,
+                    'occurred_at' => !empty($validated['occurred_at']) ? $validated['occurred_at'] : now(),
+                ]);
+            });
+        } catch (Throwable $e) {
+            if ($evidencePath && Storage::disk('public')->exists($evidencePath)) {
+                Storage::disk('public')->delete($evidencePath);
             }
-
-            $stockAfter = round($stockAfter, 2);
-
-            $item->update([
-                'stock' => $stockAfter,
-            ]);
-
-            StockMovement::create([
-                'item_id' => $item->id,
-                'user_id' => $request->user()?->id,
-                'type' => $type,
-                'quantity' => round($qty, 2),
-                'stock_before' => round($stockBefore, 2),
-                'stock_after' => $stockAfter,
-                'notes' => $validated['notes'] ?? null,
-                'occurred_at' => !empty($validated['occurred_at']) ? $validated['occurred_at'] : now(),
-            ]);
-        });
+            throw $e;
+        }
 
         return redirect()
             ->route('stock-movements.index')
